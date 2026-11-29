@@ -4,15 +4,23 @@ import clre20.itemLock.ItemLock;
 import clre20.itemLock.config.Messages;
 import clre20.itemLock.gui.TemplateListGui;
 import clre20.itemLock.gui.TemplateSettingsGui;
+import clre20.itemLock.config.YamlUpdater;
 import clre20.itemLock.model.ItemTemplate;
+import clre20.itemLock.security.ContainerWhitelist;
 import clre20.itemLock.template.TemplateManager;
+import org.bukkit.Material;
+import org.bukkit.block.Block;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandSender;
 import org.bukkit.command.TabExecutor;
+import org.bukkit.configuration.InvalidConfigurationException;
+import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import org.jetbrains.annotations.NotNull;
 
+import java.io.File;
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -33,6 +41,7 @@ public final class ItemLockCommand implements TabExecutor {
             new Sub("add", Perm.ADD, "/itemlock add <名稱> [-f]"),
             new Sub("remove", Perm.REMOVE, "/itemlock remove <名稱>"),
             new Sub("check", Perm.CHECK, "/itemlock check"),
+            new Sub("whitelist", Perm.WHITELIST, "/itemlock whitelist <storage|interact> [add|remove] [方塊|#標籤]"),
             new Sub("reload", Perm.RELOAD, "/itemlock reload"),
             new Sub("version", Perm.VERSION, "/itemlock version")
     );
@@ -82,6 +91,7 @@ public final class ItemLockCommand implements TabExecutor {
             case "add" -> add(sender, args);
             case "remove" -> remove(sender, args);
             case "check" -> check(sender);
+            case "whitelist" -> whitelist(sender, args);
             case "reload" -> reload(sender);
             case "version" -> plugin.getUpdateChecker().reply(sender);
             default -> { }
@@ -198,6 +208,90 @@ public final class ItemLockCommand implements TabExecutor {
         }
     }
 
+    private static final List<String> WHITELIST_LISTS = List.of("storage", "interact");
+
+    private static String whitelistPath(String list) {
+        return list.equalsIgnoreCase("storage") ? "whitelist.storage-blocks" : "whitelist.interact-blocks";
+    }
+
+    /**
+     * /itemlock whitelist &lt;storage|interact&gt; [add|remove] [方塊|#標籤]。
+     * 不加動作時列出清單；add／remove 不加方塊時用準心指著的方塊。改完直接寫回 config.yml 並套用。
+     */
+    private void whitelist(CommandSender sender, String[] args) {
+        Sub sub = find("whitelist");
+        if (args.length < 2 || !WHITELIST_LISTS.contains(args[1].toLowerCase(Locale.ROOT))) {
+            msg().send(sender, "command.usage", "usage", sub.usage());
+            return;
+        }
+        String list = args[1].toLowerCase(Locale.ROOT);
+        String path = whitelistPath(list);
+        String listName = msg().raw("command.whitelist-" + list);
+        File file = new File(plugin.getDataFolder(), "config.yml");
+        YamlConfiguration yaml = new YamlConfiguration();
+        try {
+            yaml.load(file);
+        } catch (IOException | InvalidConfigurationException e) {
+            plugin.getLogger().warning("config.yml: " + e.getMessage());
+            msg().send(sender, "command.save-failed");
+            return;
+        }
+        List<String> entries = new ArrayList<>(yaml.getStringList(path));
+        if (args.length == 2) {
+            msg().send(sender, "command.whitelist-header", "list", listName, "count", entries.size(),
+                    "entries", String.join(", ", entries));
+            return;
+        }
+        String action = args[2].toLowerCase(Locale.ROOT);
+        if ((!action.equals("add") && !action.equals("remove")) || args.length > 4) {
+            msg().send(sender, "command.usage", "usage", sub.usage());
+            return;
+        }
+        String entry;
+        if (args.length == 4) {
+            entry = args[3];
+        } else if (sender instanceof Player player) {
+            Block target = player.getTargetBlockExact(6);
+            if (target == null || target.getType().isAir()) {
+                msg().send(sender, "command.whitelist-no-target");
+                return;
+            }
+            entry = target.getType().getKey().getKey();
+        } else {
+            msg().send(sender, "command.whitelist-no-target");
+            return;
+        }
+        String norm = ContainerWhitelist.normalize(entry);
+        if (norm.length() > 64) {
+            norm = norm.substring(0, 64);
+        }
+        if (action.equals("add")) {
+            if (ContainerWhitelist.resolve(norm) == null) {
+                msg().send(sender, "command.whitelist-invalid", "entry", norm);
+                return;
+            }
+            if (entries.contains(norm)) {
+                msg().send(sender, "command.whitelist-exists", "entry", norm, "list", listName);
+                return;
+            }
+            entries.add(norm);
+        } else if (!entries.remove(norm)) {
+            msg().send(sender, "command.whitelist-missing", "entry", norm, "list", listName);
+            return;
+        }
+        yaml.set(path, entries);
+        try {
+            YamlUpdater.writeAtomic(file.toPath(), yaml.saveToString());
+        } catch (IOException e) {
+            plugin.getLogger().warning("config.yml: " + e.getMessage());
+            msg().send(sender, "command.save-failed");
+            return;
+        }
+        plugin.getPluginConfig().load();
+        msg().send(sender, action.equals("add") ? "command.whitelist-added" : "command.whitelist-removed",
+                "entry", norm, "list", listName);
+    }
+
     private void reload(CommandSender sender) {
         int count = plugin.reloadAll();
         msg().send(sender, "command.reload", "count", count);
@@ -234,6 +328,13 @@ public final class ItemLockCommand implements TabExecutor {
                     }
                     out.sort(String.CASE_INSENSITIVE_ORDER);
                 }
+                case "whitelist" -> {
+                    for (String l : WHITELIST_LISTS) {
+                        if (l.startsWith(prefix)) {
+                            out.add(l);
+                        }
+                    }
+                }
                 case "add" -> {
                     if (sender instanceof Player player) {
                         ItemStack hand = player.getInventory().getItemInMainHand();
@@ -247,10 +348,65 @@ public final class ItemLockCommand implements TabExecutor {
                 }
                 default -> { }
             }
+        } else if (sub.name().equals("whitelist") && args.length == 3) {
+            for (String a : List.of("add", "remove")) {
+                if (a.startsWith(args[2].toLowerCase(Locale.ROOT))) {
+                    out.add(a);
+                }
+            }
+        } else if (sub.name().equals("whitelist") && args.length == 4) {
+            whitelistTab(sender, args, out);
         } else if (args.length == 3 && sub.name().equals("add") && templates().hasTemplate(args[1])
                 && "-f".startsWith(args[2].toLowerCase(Locale.ROOT))) {
             out.add("-f");
         }
         return out;
+    }
+
+    /** whitelist 第 4 個參數：remove 列出目前項目；add 列出準心方塊、常見標籤與符合的方塊 ID（最多 30 個）。 */
+    private void whitelistTab(CommandSender sender, String[] args, List<String> out) {
+        String prefix = args[3].toLowerCase(Locale.ROOT);
+        if (args[2].equalsIgnoreCase("remove")) {
+            List<String> current = args[1].equalsIgnoreCase("storage")
+                    ? plugin.getPluginConfig().getWhitelistStorage() : plugin.getPluginConfig().getWhitelistInteract();
+            for (String e : current) {
+                if (e.startsWith(prefix)) {
+                    out.add(e);
+                }
+            }
+            return;
+        }
+        if (!args[2].equalsIgnoreCase("add")) {
+            return;
+        }
+        if (sender instanceof Player player) {
+            Block target = player.getTargetBlockExact(6);
+            if (target != null && !target.getType().isAir()) {
+                String id = target.getType().getKey().getKey();
+                if (id.startsWith(prefix)) {
+                    out.add(id);
+                }
+            }
+        }
+        if (prefix.startsWith("#")) {
+            for (String tag : List.of("#shulker_boxes", "#doors", "#trapdoors", "#fence_gates", "#buttons",
+                    "#pressure_plates", "#beds", "#all_signs")) {
+                if (tag.startsWith(prefix) && !out.contains(tag)) {
+                    out.add(tag);
+                }
+            }
+            return;
+        }
+        for (Material m : Material.values()) {
+            if (out.size() >= 30) {
+                break;
+            }
+            if (m.isBlock() && !m.isLegacy() && !m.isAir()) {
+                String id = m.getKey().getKey();
+                if (id.startsWith(prefix) && !out.contains(id)) {
+                    out.add(id);
+                }
+            }
+        }
     }
 }

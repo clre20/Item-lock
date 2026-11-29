@@ -90,6 +90,13 @@ public final class InventorySecurityListener implements Listener {
             return;
         }
 
+        // 收納袋：受保護物品放進收納袋後，保護就認不出它（袋子本身不是受保護物品），一律禁止
+        if (isIntoBundle(event.getAction(), tCursor, tCurrent)) {
+            cancel(event, player, Deny.DEFAULT);
+            restoreIfCreative(player, cursor);
+            return;
+        }
+
         InventoryView view = event.getView();
         Inventory top = view.getTopInventory();
         if (isShopkeepersAllowed(player, top)) {
@@ -208,6 +215,18 @@ public final class InventorySecurityListener implements Listener {
                 return;
             }
         }
+    }
+
+    /**
+     * 會把受保護物品放進收納袋的動作：
+     * PICKUP_*_INTO_BUNDLE = 拿著收納袋點受保護物品；PLACE_*_INTO_BUNDLE = 拿著受保護物品點收納袋。
+     */
+    private static boolean isIntoBundle(InventoryAction action, ItemTemplate tCursor, ItemTemplate tCurrent) {
+        return switch (action) {
+            case PICKUP_ALL_INTO_BUNDLE, PICKUP_SOME_INTO_BUNDLE -> tCurrent != null;
+            case PLACE_ALL_INTO_BUNDLE, PLACE_SOME_INTO_BUNDLE -> tCursor != null;
+            default -> false;
+        };
     }
 
     private boolean denyOffhand(ItemTemplate t) {

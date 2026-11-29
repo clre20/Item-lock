@@ -10,6 +10,7 @@ public final class Perm {
     public static final String REMOVE = "itemlock.remove";
     public static final String CHECK = "itemlock.check";
     public static final String RELOAD = "itemlock.reload";
+    public static final String WHITELIST = "itemlock.whitelist";
     public static final String VERSION = "itemlock.version";
 
     private Perm() {}

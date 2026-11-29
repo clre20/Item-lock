@@ -21,11 +21,12 @@ Item-lock 是 Paper 26.3 (標準穩定版) 1.21+ 的物品保護插件。把任�
   * 全部左鍵操作，刪除需點兩下確認
 - **世界互動防護**：
   * 副手：擋 F 換手、`/geyser offhand`、副手槽；殘留時自動移回背包
-  * 禁止放置方塊、禁止右鍵機器方塊、禁止放進展示框或盔甲架
+  * 禁止放置方塊、禁止右鍵機器方塊、禁止放進展示框或盔甲架；每個開關只管自己那件事，不會互相蓋過
+  * 受保護物品不能放進收納袋
   * 合成格內有受保護物品時清空產物（防地圖複製）
   * 可選禁止丟出；掉落物免疫火焰、爆炸，生物不能撿
 - **漏斗**：
-  * 可分別設定漏斗搬運與吸取掉落物
+  * 可分別設定漏斗搬運與吸取掉落物；搬運只會送進漏斗與白名單容器，不會進投擲器、熔爐等
 - **相容外掛**：
   * Shopkeepers（交易與編輯介面）、eShulkerBox（手持潛影盒）
   * AdvancedSpyInventory（/invsee、/enderchest）、Cmail（郵件附件）、ItemSkin（外觀編輯介面）、CustomInvAudit（/ca 介面可依白名單取出受保護物品）
@@ -49,6 +50,7 @@ Item-lock 是 Paper 26.3 (標準穩定版) 1.21+ 的物品保護插件。把任�
 | `/itemlock add <名稱> [-f]` | 把主手物品設為樣本（`-f` 覆蓋） | 玩家 | `itemlock.add` | OP |
 | `/itemlock remove <名稱>` | 刪除樣本 | 遊戲內／後台 | `itemlock.remove` | OP |
 | `/itemlock check` | 檢查主手物品是否受保護 | 玩家 | `itemlock.check` | OP |
+| `/itemlock whitelist <storage\|interact> [add\|remove] [方塊\|#標籤]` | 查看或修改方塊白名單；不加方塊時用準心指著的方塊，改完立即生效 | 遊戲內／後台 | `itemlock.whitelist` | OP |
 | `/itemlock reload` | 重新載入設定、訊息與樣本 | 遊戲內／後台 | `itemlock.reload` | OP |
 | `/itemlock version` | 檢查 GitHub 新版本 | 遊戲內／後台 | `itemlock.version` | OP |
 
@@ -89,6 +91,8 @@ update-checker:
 | :--- | :--- |
 | `deny-drop`、`deny-offhand`、`deny-block-place`、`deny-altar-interact`、`deny-entity-interact` | 全域防護開關（樣本可個別覆蓋） |
 | `hopper.allow-move`、`hopper.allow-pickup` | 漏斗搬運、吸取 |
+| `whitelist.storage-blocks` | 可以放入受保護物品的容器方塊（方塊 ID 或 `#標籤`） |
+| `whitelist.interact-blocks` | 開啟 `deny-altar-interact` 時仍可右鍵的方塊（門、按鈕等） |
 | `drop-protection.prevent-despawn` | 掉落物永不消失 |
 | `compatibility.*` | 各相容外掛的放行設定 |
 | `feedback.*` | 動作列提示、音效、冷卻 |
@@ -143,6 +147,7 @@ Main command: `/itemlock`.
 | `/itemlock add <name> [-f]` | Register main-hand item (`-f` overwrites) | Player only | `itemlock.add` | OP |
 | `/itemlock remove <name>` | Delete a template | In-game / Console | `itemlock.remove` | OP |
 | `/itemlock check` | Check main-hand item | Player only | `itemlock.check` | OP |
+| `/itemlock whitelist <storage\|interact> [add\|remove] [block\|#tag]` | View or edit the block whitelists; uses the targeted block when none is given | In-game / Console | `itemlock.whitelist` | OP |
 | `/itemlock reload` | Reload config, messages and templates | In-game / Console | `itemlock.reload` | OP |
 | `/itemlock version` | Check GitHub for updates | In-game / Console | `itemlock.version` | OP |
 

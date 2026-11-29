@@ -74,11 +74,7 @@ public final class OffhandAndPlacementSecurityListener implements Listener {
         if (t == null) {
             return;
         }
-        if (event.getHand() == EquipmentSlot.OFF_HAND) {
-            event.setCancelled(true);
-            feedback.deny(event.getPlayer(), Deny.OFFHAND);
-            return;
-        }
+        // 主手、副手一樣由「禁止放置」決定（能不能放到副手是「禁止副手」另外管）
         if (t.getSettings().isDenyBlockPlace(config)) {
             event.setCancelled(true);
             feedback.deny(event.getPlayer(), Deny.BLOCK_PLACE);

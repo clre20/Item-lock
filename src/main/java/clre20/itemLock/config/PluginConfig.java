@@ -40,6 +40,9 @@ public final class PluginConfig {
     private boolean allowItemSkin;
     private Set<AuditGui> customInvAuditTakeOut = EnumSet.noneOf(AuditGui.class);
     private List<String> invalidCustomInvAuditGuis = List.of();
+    private List<String> invalidWhitelist = List.of();
+    private List<String> whitelistStorage = List.of();
+    private List<String> whitelistInteract = List.of();
 
     private boolean actionbarEnabled;
     private boolean soundEnabled;
@@ -91,6 +94,11 @@ public final class PluginConfig {
         }
         customInvAuditTakeOut = takeOut;
         invalidCustomInvAuditGuis = List.copyOf(invalid);
+        whitelistStorage = List.copyOf(c.isList("whitelist.storage-blocks") ? c.getStringList("whitelist.storage-blocks")
+                : clre20.itemLock.security.ContainerWhitelist.DEFAULT_STORAGE);
+        whitelistInteract = List.copyOf(c.isList("whitelist.interact-blocks") ? c.getStringList("whitelist.interact-blocks")
+                : clre20.itemLock.security.ContainerWhitelist.DEFAULT_INTERACT);
+        invalidWhitelist = List.copyOf(clre20.itemLock.security.ContainerWhitelist.configure(whitelistStorage, whitelistInteract));
 
         actionbarEnabled = c.getBoolean("feedback.actionbar.enabled", true);
         soundEnabled = c.getBoolean("feedback.sound.enabled", true);
@@ -163,6 +171,9 @@ public final class PluginConfig {
     public boolean hasCustomInvAuditTakeOut() { return !customInvAuditTakeOut.isEmpty(); }
     /** 白名單中無法辨識的名稱，由主類別輸出警告。 */
     public List<String> getInvalidCustomInvAuditGuis() { return invalidCustomInvAuditGuis; }
+    public List<String> getInvalidWhitelist() { return invalidWhitelist; }
+    public List<String> getWhitelistStorage() { return whitelistStorage; }
+    public List<String> getWhitelistInteract() { return whitelistInteract; }
     public boolean isActionbarEnabled() { return actionbarEnabled; }
     public boolean isSoundEnabled() { return soundEnabled; }
     public Sound getSound() { return sound; }

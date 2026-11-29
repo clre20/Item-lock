@@ -8,6 +8,8 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.inventory.InventoryMoveItemEvent;
+import org.bukkit.event.inventory.InventoryType;
+import org.bukkit.inventory.Inventory;
 import org.bukkit.event.inventory.InventoryPickupItemEvent;
 
 /**
@@ -26,12 +28,18 @@ public final class AutomationSecurityListener implements Listener {
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onInventoryMoveItem(InventoryMoveItemEvent event) {
         ItemTemplate t = matcher.find(event.getItem());
-        if (t == null || t.getSettings().isAllowHopperMove(config)) {
+        if (t == null) {
             return;
         }
-        if (!ContainerWhitelist.isPureStorage(event.getDestination())) {
-            event.setCancelled(true);
+        Inventory dest = event.getDestination();
+        if (ContainerWhitelist.isPureStorage(dest)) {
+            return;
         }
+        // 允許搬運時只放行漏斗本身（方塊或礦車）；投擲器、發射器、熔爐等一律不行，避免繞過丟出等保護
+        if (t.getSettings().isAllowHopperMove(config) && dest.getType() == InventoryType.HOPPER) {
+            return;
+        }
+        event.setCancelled(true);
     }
 
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)

@@ -116,6 +116,9 @@ public final class ItemLock extends JavaPlugin {
             Log.console("console.invalid-custominvaudit-gui", "names",
                     String.join(", ", pluginConfig.getInvalidCustomInvAuditGuis()));
         }
+        if (!pluginConfig.getInvalidWhitelist().isEmpty()) {
+            Log.console("console.invalid-whitelist", "names", String.join(", ", pluginConfig.getInvalidWhitelist()));
+        }
     }
 
     public PluginConfig getPluginConfig() { return pluginConfig; }

@@ -1,24 +1,45 @@
 # Item-lock 設定檔
 # 所有顯示文字都在 messages.yml。
 # 每個樣本可在 /itemlock gui 個別覆蓋下面的開關。
-config-version: 4
+config-version: 5
 
-# 禁止按 Q 丟出
+# 以下每個開關只管自己那一件事，彼此不會互相蓋過：
+# 禁止按 Q 丟出（也包含在介面裡丟出）
 deny-drop: false
-# 禁止放到副手
+# 禁止放到副手（關閉時放在副手的方塊能不能放置，看 deny-block-place）
 deny-offhand: false
-# 禁止當方塊放置
+# 禁止當方塊放置（主手、副手都算）
 deny-block-place: true
-# 禁止手持右鍵非儲存方塊（附魔台、合成台、祭壇等）
+# 禁止手持右鍵「不在白名單」的方塊（附魔台、合成台、祭壇等），也不能拿它對方塊使用（例如鋤地）
+# 只擋右鍵方塊本身的功能；能不能放置由 deny-block-place 決定
 deny-altar-interact: true
 # 禁止放進展示框或盔甲架
 deny-entity-interact: false
 
 hopper:
-  # 允許漏斗從容器搬運
+  # 允許漏斗把受保護物品從容器搬走（只會送進漏斗、漏斗礦車與白名單容器，
+  # 不會送進投擲器、發射器、熔爐等，避免繞過其他保護）
   allow-move: true
   # 允許漏斗吸取地上的掉落物
   allow-pickup: true
+
+# 方塊白名單：方塊 ID（例如 chest）或 # 開頭的方塊標籤（例如 #shulker_boxes）
+# 也可以在遊戲內用 /itemlock whitelist 查看與修改，不用改設定檔或原始碼
+whitelist:
+  # 可以放入受保護物品的容器方塊（注意：加入投擲器、發射器、熔爐等會讓受保護物品被丟出或燒掉）
+  storage-blocks:
+    - chest
+    - trapped_chest
+    - barrel
+    - ender_chest
+    - "#shulker_boxes"
+  # 開啟 deny-altar-interact 時，手持受保護物品仍可右鍵的方塊（只切換狀態，不使用手上的物品）
+  interact-blocks:
+    - "#doors"
+    - "#trapdoors"
+    - "#fence_gates"
+    - "#buttons"
+    - lever
 
 drop-protection:
   # 掉落物永不消失（true 可能造成卡頓）

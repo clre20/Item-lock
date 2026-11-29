@@ -73,10 +73,17 @@ public final class WorldInteractionListener implements Listener {
             event.setUseItemInHand(Event.Result.DENY);
             return;
         }
-        if (!ContainerWhitelist.isPureStorageBlock(block)) {
-            event.setCancelled(true);
-            feedback.deny(event.getPlayer(), Deny.DEFAULT);
+        if (ContainerWhitelist.isPureStorageBlock(block)) {
+            return;
         }
+        ItemStack hand = event.getItem();
+        if (hand != null && hand.getType().isBlock() && !t.getSettings().isDenyBlockPlace(config)) {
+            // 允許放置的方塊：不使用被點的方塊（不開介面、不觸發祭壇），放置交給 BlockPlaceEvent
+            event.setUseInteractedBlock(Event.Result.DENY);
+            return;
+        }
+        event.setCancelled(true);
+        feedback.deny(event.getPlayer(), Deny.DEFAULT);
     }
 
     /** 不能放進展示框或穿到盔甲架上。 */

@@ -35,6 +35,9 @@ permissions:
   itemlock.reload:
     description: /itemlock reload
     default: op
+  itemlock.whitelist:
+    description: /itemlock whitelist 查看與修改方塊白名單
+    default: op
   itemlock.version:
     description: /itemlock version 與登入時的新版本提醒
     default: op
@@ -49,4 +52,5 @@ permissions:
       itemlock.remove: true
       itemlock.check: true
       itemlock.reload: true
+      itemlock.whitelist: true
       itemlock.version: true

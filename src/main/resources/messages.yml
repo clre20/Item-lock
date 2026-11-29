@@ -21,6 +21,7 @@ command:
     check: "檢查主手物品"
     reload: "重新載入"
     version: "檢查更新"
+    whitelist: "查看／修改方塊白名單（不加方塊時用準心指著的方塊）"
   reload: "<green>已重新載入，共 {count} 個樣本。"
   add-success: "<green>已新增樣本 <gold>{id}</gold>。"
   add-overwrite: "<green>已覆蓋樣本 <gold>{id}</gold>。"
@@ -35,6 +36,15 @@ command:
   list-header: "<gold>樣本（{count}）"
   list-item: "<yellow>- {id} <gray>{material}"
   list-empty: "<gray>沒有樣本。"
+  whitelist-header: "<gold>{list}白名單（{count}）<gray>：{entries}"
+  whitelist-storage: "容器"
+  whitelist-interact: "可右鍵方塊"
+  whitelist-added: "<green>已加入{list}白名單：<gold>{entry}</gold>。"
+  whitelist-removed: "<green>已從{list}白名單移除：<gold>{entry}</gold>。"
+  whitelist-exists: "<yellow>{entry} 已在{list}白名單。"
+  whitelist-missing: "<yellow>{entry} 不在{list}白名單。"
+  whitelist-invalid: "<red>找不到方塊或標籤：{entry}（方塊 ID 例如 chest，標籤例如 #shulker_boxes）"
+  whitelist-no-target: "<red>請指定方塊，或用準心指著要加入的方塊。"
 
 deny:
   default: "<red>受保護物品，無法在這裡使用。"
@@ -93,11 +103,12 @@ gui:
     deny-block-place:
       name: "<gold>禁止放置"
       lore:
-        - "<gray>不能當方塊放到世界上"
+        - "<gray>不能當方塊放到世界上（主手、副手都算）"
     deny-altar-interact:
       name: "<gold>禁止右鍵機器"
       lore:
-        - "<gray>不能手持右鍵附魔台、祭壇等"
+        - "<gray>不能手持右鍵附魔台、祭壇等白名單以外的方塊"
+        - "<gray>能不能放置另外看「禁止放置」"
     deny-entity-interact:
       name: "<gold>禁止展示框/盔甲架"
       lore:
@@ -106,6 +117,7 @@ gui:
       name: "<gold>允許漏斗搬運"
       lore:
         - "<gray>漏斗可以從容器搬走"
+        - "<gray>只會送進漏斗與白名單容器"
     allow-hopper-pickup:
       name: "<gold>允許漏斗吸取"
       lore:
@@ -121,3 +133,4 @@ console:
   template-write-failed: "<red>樣本 {id} 寫入失敗：{reason}"
   invalid-sound: "<yellow>找不到音效 {sound}，改用預設。"
   invalid-custominvaudit-gui: "<yellow>compatibility.custominvaudit.take-out-whitelist 中有無法辨識的介面：{names}"
+  invalid-whitelist: "<yellow>whitelist 中有無法辨識的方塊或標籤：{names}"
