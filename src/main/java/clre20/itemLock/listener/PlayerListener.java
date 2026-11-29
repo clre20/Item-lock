@@ -30,7 +30,9 @@ public final class PlayerListener implements Listener {
     @EventHandler(priority = EventPriority.MONITOR)
     public void onJoin(PlayerJoinEvent event) {
         Player player = event.getPlayer();
-        if (config.isNotifyOnJoin() && player.hasPermission(VERSION_PERMISSION)) {
+        // 有 HttpHub 時由 HttpHub 統一提醒（避免重複提醒與重複查詢）
+        if (config.isNotifyOnJoin() && player.hasPermission(VERSION_PERMISSION)
+                && !org.bukkit.Bukkit.getPluginManager().isPluginEnabled("HttpHub")) {
             updates.notifyLater(player.getUniqueId());
         }
     }

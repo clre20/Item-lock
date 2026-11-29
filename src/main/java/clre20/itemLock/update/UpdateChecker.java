@@ -73,7 +73,7 @@ public final class UpdateChecker {
         if (inflight != null) {
             return inflight;
         }
-        CompletableFuture<Result> f = CompletableFuture.supplyAsync(this::fetch);
+        CompletableFuture<Result> f = fetchAsync();
         inflight = f;
         f.whenComplete((r, e) -> {
             synchronized (UpdateChecker.this) {
@@ -138,43 +138,20 @@ public final class UpdateChecker {
         }
     }
 
-    private Result fetch() {
+    /** 讀 github.com 的轉址取得最新版本（不走 api.github.com，不受每小時 60 次限制；用虛擬執行緒）。 */
+    private CompletableFuture<Result> fetchAsync() {
         long now = System.currentTimeMillis();
-        try {
-            java.net.HttpURLConnection conn = (java.net.HttpURLConnection) java.net.URI.create(api).toURL().openConnection();
-            conn.setConnectTimeout(5000);
-            conn.setReadTimeout(10000);
-            conn.setRequestProperty("Accept", "application/vnd.github+json");
-            conn.setRequestProperty("User-Agent", plugin.getName() + "/" + current);
-            int code = conn.getResponseCode();
-            if (code == 404) {
-                conn.disconnect();
-                return new Result(Status.NONE, null, null, now);
-            }
-            if (code != 200) {
-                conn.disconnect();
+        return UpdateLookup.latest("clre20/Item-lock", plugin.getName() + "/" + current).handle((latest, err) -> {
+            if (err != null) {
                 return new Result(Status.FAILED, null, null, now);
             }
-            String body;
-            try (java.io.InputStream in = conn.getInputStream()) {
-                body = new String(in.readNBytes(MAX_BODY), java.nio.charset.StandardCharsets.UTF_8);
-            } finally {
-                conn.disconnect();
-            }
-            JsonObject json = JsonParser.parseString(body).getAsJsonObject();
-            JsonElement tag = json.get("tag_name");
-            if (tag == null || tag.isJsonNull()) {
+            if (latest == null) {
                 return new Result(Status.NONE, null, null, now);
             }
-            String latest = Version.strip(tag.getAsString());
-            JsonElement html = json.get("html_url");
-            String url = html != null && !html.isJsonNull() ? html.getAsString() : "";
             int cmp = Version.compare(current, latest);
-            Status s = cmp < 0 ? Status.NEW : cmp > 0 ? Status.DEV : Status.LATEST;
-            return new Result(s, latest, url, now);
-        } catch (IOException | RuntimeException e) {
-            return new Result(Status.FAILED, null, null, now);
-        }
+            Status st = cmp < 0 ? Status.NEW : cmp > 0 ? Status.DEV : Status.LATEST;
+            return new Result(st, latest, "https://github.com/clre20/Item-lock/releases/tag/v" + latest, now);
+        });
     }
 
     public void shutdown() {

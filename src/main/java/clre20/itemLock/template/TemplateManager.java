@@ -32,7 +32,7 @@ import java.util.logging.Level;
 import java.util.regex.Pattern;
 
 /**
- * 樣本庫：templates/&lt;ID&gt;.yml。
+ * 樣本庫：templates/&lt;ID&gt;.yml，可用子資料夾分類（templates/武器/&lt;ID&gt;.yml）；ID 是檔名，全部資料夾不能重複。
  * <p>
  * 記憶體中的 Map 只在主執行緒使用。寫檔一律交給單一 I/O 執行緒依序處理：
  * 新增／刪除立即排入；GUI 改設定只標記髒資料，每 10 秒批次寫入，關服與重載前寫完。
@@ -48,6 +48,8 @@ public final class TemplateManager {
     private final ItemMatcher matcher;
     private final Path folder;
     private final Map<String, ItemTemplate> templates = new HashMap<>();
+    /** 樣本 ID → 檔案位置（子資料夾裡的樣本寫回原位置；新樣本放在 templates/ 根目錄）。 */
+    private final Map<String, Path> paths = new HashMap<>();
     private final Set<String> dirty = new LinkedHashSet<>();
     private final ExecutorService io;
     private BukkitTask flushTask;
@@ -82,14 +84,22 @@ public final class TemplateManager {
         flushDirty();
         waitForWrites();
         templates.clear();
+        paths.clear();
         try {
             Files.createDirectories(folder);
         } catch (IOException e) {
             plugin.getLogger().log(Level.WARNING, "無法建立 templates 資料夾", e);
         }
 
-        File[] files = folder.toFile().listFiles((dir, name) -> name.endsWith(".yml"));
-        if (files != null) {
+        java.util.List<File> files = new java.util.ArrayList<>();
+        try (java.util.stream.Stream<Path> walk = Files.walk(folder, 8)) {
+            walk.filter(p -> Files.isRegularFile(p, java.nio.file.LinkOption.NOFOLLOW_LINKS)
+                            && p.getFileName().toString().endsWith(".yml"))
+                    .sorted().forEach(p -> files.add(p.toFile()));
+        } catch (IOException e) {
+            plugin.getLogger().log(Level.WARNING, "無法讀取 templates 資料夾", e);
+        }
+        {
             for (File file : files) {
                 String name = file.getName();
                 String id = name.substring(0, name.length() - 4);
@@ -102,9 +112,14 @@ public final class TemplateManager {
                     continue;
                 }
                 try {
+                    if (templates.containsKey(id)) {
+                        Log.console("console.template-duplicate", "file", folder.relativize(file.toPath()).toString());
+                        continue;
+                    }
                     ItemTemplate t = read(file, id);
                     if (t != null) {
                         templates.put(id, t);
+                        paths.put(id, file.toPath().toAbsolutePath().normalize());
                     }
                 } catch (Exception e) {
                     Log.console("console.template-load-failed", "file", name, "reason", String.valueOf(e.getMessage()));
@@ -165,6 +180,7 @@ public final class TemplateManager {
         }
         matcher.rebuild(templates.values());
         Path target = resolve(id);
+        paths.remove(id);
         io.execute(() -> {
             try {
                 Files.deleteIfExists(target);
@@ -195,7 +211,7 @@ public final class TemplateManager {
         String id = t.getId();
         io.execute(() -> {
             try {
-                Files.createDirectories(folder);
+                Files.createDirectories(target.getParent());
                 YamlUpdater.writeAtomic(target, content);
             } catch (IOException e) {
                 Log.console("console.template-write-failed", "id", id, "reason", String.valueOf(e.getMessage()));
@@ -216,8 +232,12 @@ public final class TemplateManager {
         return yaml.saveToString();
     }
 
-    /** 名稱已驗證過；再確認結果仍在 templates 資料夾內。 */
+    /** 名稱已驗證過；子資料夾裡的樣本用原位置，再確認結果仍在 templates 資料夾內。 */
     private Path resolve(String id) {
+        Path known = paths.get(id);
+        if (known != null && known.startsWith(folder)) {
+            return known;
+        }
         Path p = folder.resolve(id + ".yml").normalize();
         if (!p.getParent().equals(folder)) {
             throw new IllegalArgumentException("invalid id");

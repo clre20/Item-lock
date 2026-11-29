@@ -19,17 +19,7 @@ public final class Version {
     }
 
     public static int compare(String a, String b) {
-        int[] x = parts(strip(a));
-        int[] y = parts(strip(b));
-        int n = Math.max(x.length, y.length);
-        for (int i = 0; i < n; i++) {
-            int xi = i < x.length ? x[i] : 0;
-            int yi = i < y.length ? y[i] : 0;
-            if (xi != yi) {
-                return Integer.compare(xi, yi);
-            }
-        }
-        return 0;
+        return UpdateLookup.compare(a, b);
     }
 
     private static int[] parts(String s) {

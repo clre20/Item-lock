@@ -227,19 +227,11 @@ public final class ItemLockCommand implements TabExecutor {
         String list = args[1].toLowerCase(Locale.ROOT);
         String path = whitelistPath(list);
         String listName = msg().raw("command.whitelist-" + list);
-        File file = new File(plugin.getDataFolder(), "config.yml");
-        YamlConfiguration yaml = new YamlConfiguration();
-        try {
-            yaml.load(file);
-        } catch (IOException | InvalidConfigurationException e) {
-            plugin.getLogger().warning("config.yml: " + e.getMessage());
-            msg().send(sender, "command.save-failed");
-            return;
-        }
-        List<String> entries = new ArrayList<>(yaml.getStringList(path));
+        List<String> current = list.equals("storage")
+                ? plugin.getPluginConfig().getWhitelistStorage() : plugin.getPluginConfig().getWhitelistInteract();
         if (args.length == 2) {
-            msg().send(sender, "command.whitelist-header", "list", listName, "count", entries.size(),
-                    "entries", String.join(", ", entries));
+            msg().send(sender, "command.whitelist-header", "list", listName, "count", current.size(),
+                    "entries", String.join(", ", current));
             return;
         }
         String action = args[2].toLowerCase(Locale.ROOT);
@@ -265,6 +257,7 @@ public final class ItemLockCommand implements TabExecutor {
         if (norm.length() > 64) {
             norm = norm.substring(0, 64);
         }
+        List<String> entries = new ArrayList<>(current);
         if (action.equals("add")) {
             if (ContainerWhitelist.resolve(norm) == null) {
                 msg().send(sender, "command.whitelist-invalid", "entry", norm);
@@ -279,17 +272,32 @@ public final class ItemLockCommand implements TabExecutor {
             msg().send(sender, "command.whitelist-missing", "entry", norm, "list", listName);
             return;
         }
-        yaml.set(path, entries);
-        try {
-            YamlUpdater.writeAtomic(file.toPath(), yaml.saveToString());
-        } catch (IOException e) {
-            plugin.getLogger().warning("config.yml: " + e.getMessage());
-            msg().send(sender, "command.save-failed");
-            return;
-        }
-        plugin.getPluginConfig().load();
-        msg().send(sender, action.equals("add") ? "command.whitelist-added" : "command.whitelist-removed",
-                "entry", norm, "list", listName);
+        String value = norm;
+        File file = new File(plugin.getDataFolder(), "config.yml");
+        // 讀寫 config.yml 在背景執行，完成後回主執行緒套用
+        org.bukkit.Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> {
+            boolean ok;
+            try {
+                YamlConfiguration yaml = new YamlConfiguration();
+                yaml.load(file);
+                yaml.set(path, entries);
+                YamlUpdater.writeAtomic(file.toPath(), yaml.saveToString());
+                ok = true;
+            } catch (IOException | InvalidConfigurationException e) {
+                plugin.getLogger().warning("config.yml: " + e.getMessage());
+                ok = false;
+            }
+            boolean saved = ok;
+            org.bukkit.Bukkit.getScheduler().runTask(plugin, () -> {
+                if (!saved) {
+                    msg().send(sender, "command.save-failed");
+                    return;
+                }
+                plugin.getPluginConfig().load();
+                msg().send(sender, action.equals("add") ? "command.whitelist-added" : "command.whitelist-removed",
+                        "entry", value, "list", listName);
+            });
+        });
     }
 
     private void reload(CommandSender sender) {

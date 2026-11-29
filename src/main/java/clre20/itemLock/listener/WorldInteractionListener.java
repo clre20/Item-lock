@@ -41,6 +41,7 @@ public final class WorldInteractionListener implements Listener {
     private final ItemMatcher matcher;
     private final FeedbackService feedback;
     private final ShopkeepersHook shopkeepers;
+    private final VoidGuard voidGuard;
 
     public WorldInteractionListener(Plugin plugin, PluginConfig config, ItemMatcher matcher,
                                     FeedbackService feedback, ShopkeepersHook shopkeepers) {
@@ -49,6 +50,11 @@ public final class WorldInteractionListener implements Listener {
         this.matcher = matcher;
         this.feedback = feedback;
         this.shopkeepers = shopkeepers;
+        this.voidGuard = new VoidGuard(plugin);
+    }
+
+    public VoidGuard voidGuard() {
+        return voidGuard;
     }
 
     /** 手持受保護物品右鍵非儲存方塊（祭壇、附魔台、合成台等）時取消。 */
@@ -131,6 +137,7 @@ public final class WorldInteractionListener implements Listener {
         }
         entity.setInvulnerable(true);
         entity.setCanMobPickup(false);
+        voidGuard.track(entity);
         Bukkit.getScheduler().runTask(plugin, () -> {
             if (entity.isValid() && isFakeItem(entity)) {
                 entity.remove();
@@ -138,9 +145,12 @@ public final class WorldInteractionListener implements Listener {
         });
     }
 
-    /** 原版 /give 動畫物品：pickupDelay 32767 且 age 5999。 */
+    /**
+     * 原版 /give 背包放得下時另外生成的動畫物品：有丟出者（拿到物品的玩家）而且永遠撿不起來。
+     * 商店插件的展示物品沒有丟出者，不會被誤刪。
+     */
     private static boolean isFakeItem(Item item) {
-        return !item.canPlayerPickup() || item.getPickupDelay() >= 32767 || item.getTicksLived() >= 5990;
+        return item.getThrower() != null && item.getPickupDelay() >= 32767;
     }
 
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
