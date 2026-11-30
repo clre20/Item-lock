@@ -1,6 +1,6 @@
 # Item-lock
 
-Item-lock 是 Paper 26.3 (標準穩定版) 1.21+ 的物品保護插件。把任務道具、自訂裝備、代幣等物品登錄為「樣本」後，這些物品只能放在純儲存容器裡，無法被鐵砧、砂輪、熔爐、合成台或其他插件的介面加工、修改或吞掉。比對已針對效能最佳化：材質沒有樣本的物品只需一次查表，不讀取物品資料。
+Item-lock 是 Paper 1.21 以上（含 26.x）的物品保護插件。把任務道具、自訂裝備、代幣等物品登錄為「樣本」後，這些物品只能放在純儲存容器裡，無法被鐵砧、砂輪、熔爐、合成台或其他插件的介面加工、修改或吞掉。比對已針對效能最佳化：材質沒有樣本的物品只需一次查表，不讀取物品資料。
 
 
 > **版本檢查提示**：若伺服器有安裝 [HttpHub](https://github.com/clre20/HttpHub)，本插件自動由 HttpHub 集中處理版本檢查與管理員登入通知，避免各插件自開連線與背景執行緒。
@@ -19,12 +19,14 @@ Item-lock 是 Paper 26.3 (標準穩定版) 1.21+ 的物品保護插件。把任�
   * `/itemlock gui` 列出所有樣本，左鍵進入設定
   * 每個樣本可個別設定 7 個開關（跟隨全域／強制開／強制關）
   * 全部左鍵操作，刪除需點兩下確認
+  * 樣本檔放在 `templates/`，可以用子資料夾分類
 - **世界互動防護**：
   * 副手：擋 F 換手、`/geyser offhand`、副手槽；殘留時自動移回背包
   * 禁止放置方塊、禁止右鍵機器方塊、禁止放進展示框或盔甲架；每個開關只管自己那件事，不會互相蓋過
   * 受保護物品不能放進收納袋
   * 合成格內有受保護物品時清空產物（防地圖複製）
   * 可選禁止丟出；掉落物免疫火焰、爆炸，生物不能撿
+  * 受保護的掉落物快掉出世界時，會還給丟出的玩家（不在線就送到世界出生點）
 - **漏斗**：
   * 可分別設定漏斗搬運與吸取掉落物；搬運只會送進漏斗與白名單容器，不會進投擲器、熔爐等
 - **相容外掛**：
@@ -77,7 +79,7 @@ Item-lock 是 Paper 26.3 (標準穩定版) 1.21+ 的物品保護插件。把任�
 
 ### 3. 關閉更新檢查
 在 `config.yml` 設定後執行 `/itemlock reload`：
-```bash
+```yaml
 update-checker:
   check-on-startup: false
   notify-on-join: false
@@ -105,10 +107,9 @@ update-checker:
 
 # Item-lock
 
+Item-lock is an item protection plugin for Paper 1.21+ (including 26.x). Register special items (quest items, custom gear, currency) as templates; they can then only be stored in pure storage containers and cannot be processed, modified, or consumed by anvils, grindstones, furnaces, crafting, or other plugins' menus. Matching is optimized: items whose material has no template cost a single table lookup.
 
-> **Update Checker**: When [HttpHub](https://github.com/clre20/HttpHub) is installed, update checks and operator login alerts are handled centrally by HttpHub via virtual threads, preventing redundant background connections.
-
-Item-lock is an item protection plugin for Paper 26.3 (標準穩定版) 1.21+. Register special items (quest items, custom gear, currency) as templates; they can then only be stored in pure storage containers and cannot be processed, modified, or consumed by anvils, grindstones, furnaces, crafting, or other plugins' menus. Matching is optimized: items whose material has no template cost a single table lookup.
+> **Update Checker**: When [HttpHub](https://github.com/clre20/HttpHub) is installed, update checks and admin join notices are handled centrally by HttpHub, so each plugin doesn't open its own connections and background threads.
 
 ## Features
 
@@ -124,12 +125,15 @@ Item-lock is an item protection plugin for Paper 26.3 (標準穩定版) 1.21+. R
   * `/itemlock gui` lists templates; left-click to edit
   * 7 per-template toggles (inherit / force on / force off)
   * Left-click only; delete requires two clicks
+  * Template files live in `templates/` and can be grouped into sub-folders
 - **World interaction**:
   * Offhand guard (F key, `/geyser offhand`, offhand slot) with automatic return
-  * Block placement, machine right-click, item frame / armor stand guards
-  * Crafting output cleared when a protected item is in the grid
-  * Optional drop prevention; dropped items are immune to fire and explosions
-- **Hoppers**: separate settings for moving and picking up
+  * No block placement, no right-clicking machine blocks, no putting into item frames or armor stands; each toggle only covers its own case
+  * Protected items can't go into bundles
+  * Crafting output is cleared when a protected item is in the grid (stops map duplication)
+  * Optional drop prevention; dropped items are immune to fire and explosions, and mobs can't pick them up
+  * Protected items about to fall out of the world are given back to the player who dropped them (or sent to the world spawn if they're offline)
+- **Hoppers**: separate settings for moving and picking up; moved items only go into hoppers and whitelisted containers, never droppers, furnaces and the like
 - **Compatibility**: Shopkeepers, eShulkerBox, AdvancedSpyInventory, Cmail, ItemSkin (skin editor), CustomInvAudit (whitelisted take-out from /ca GUIs)
 - **Low resource use**: minimal main-thread work, batched background file writes, update result cached 10 minutes
 - **Config & messages**: all text in `messages.yml` (MiniMessage or & codes); missing keys auto-filled on start and reload
@@ -158,23 +162,42 @@ Main command: `/itemlock`.
 ## Usage Examples
 
 ### 1. Protect a custom weapon
+1. Hold the weapon and run:
 ```bash
 /itemlock add dragon_sword
 ```
+2. From then on this weapon (worn or repaired included) can't go into anvils, grindstones and similar menus.
 
 ### 2. Prevent dropping one template
+1. Open its settings:
 ```bash
 /itemlock edit dragon_sword
 ```
-Left-click "禁止丟出" until it shows force on. Saved within 10 seconds (and on shutdown).
+2. Left-click "禁止丟出" (No dropping) until it shows force on.
+3. The setting is saved within 10 seconds (and on shutdown).
 
 ### 3. Disable update checks
-```bash
+Set this in `config.yml`, then run `/itemlock reload`:
+```yaml
 update-checker:
   check-on-startup: false
   notify-on-join: false
 ```
 
-## Configurable Message Keys
+## Configuration
 
-All messages live in `messages.yml` (`command.*`, `deny.*`, `update.*`, `gui.*`, `console.*`); placeholders use `{name}`.
+Main `config.yml` options:
+
+| Option | Description |
+| :--- | :--- |
+| `deny-drop`, `deny-offhand`, `deny-block-place`, `deny-altar-interact`, `deny-entity-interact` | Global protection toggles (each template can override them) |
+| `hopper.allow-move`, `hopper.allow-pickup` | Hopper moving and picking up |
+| `whitelist.storage-blocks` | Container blocks protected items may go into (block IDs or `#tags`) |
+| `whitelist.interact-blocks` | Blocks that can still be right-clicked with `deny-altar-interact` on (doors, buttons, …) |
+| `drop-protection.prevent-despawn` | Dropped protected items never despawn |
+| `compatibility.*` | What each compatible plugin is allowed to do |
+| `feedback.*` | Action bar hints, sounds, cooldown |
+| `gui.sounds` | GUI sounds |
+| `update-checker.check-on-startup`, `update-checker.notify-on-join` | Update checks |
+
+All messages are in `messages.yml` (`command.*`, `deny.*`, `update.*`, `gui.*`, `console.*`); variables use `{name}`.
