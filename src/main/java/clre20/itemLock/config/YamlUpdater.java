@@ -46,7 +46,7 @@ public final class YamlUpdater {
                 Files.copy(file.toPath(), broken, StandardCopyOption.REPLACE_EXISTING);
             } catch (IOException ignored) {
             }
-            plugin.getLogger().warning(name + " 格式錯誤，已備份為 " + broken.getFileName() + "，暫時使用預設值：" + e.getMessage());
+            plugin.getLogger().warning(ConsoleText.t("yaml-broken", "file", name, "backup", broken.getFileName(), "reason", e.getMessage()));
             return def;
         }
 
@@ -86,7 +86,7 @@ public final class YamlUpdater {
                 Files.copy(target, target.resolveSibling(name + ".bak"), StandardCopyOption.REPLACE_EXISTING);
                 writeAtomic(target, user.saveToString());
             } catch (IOException e) {
-                plugin.getLogger().log(Level.WARNING, "無法寫回 " + name, e);
+                plugin.getLogger().log(Level.WARNING, ConsoleText.t("yaml-save-failed", "file", name), e);
             }
         }
 
@@ -103,7 +103,7 @@ public final class YamlUpdater {
                 }
             }
         } catch (IOException | InvalidConfigurationException e) {
-            plugin.getLogger().log(Level.SEVERE, "無法讀取內建的 " + name, e);
+            plugin.getLogger().log(Level.SEVERE, ConsoleText.t("yaml-builtin-unreadable", "file", name), e);
         }
         return def;
     }

@@ -38,6 +38,7 @@ public final class ItemLock extends JavaPlugin {
 
     @Override
     public void onEnable() {
+        clre20.itemLock.config.ConsoleText.init(this);
         messages = new Messages(this);
         Log.init(messages);
         pluginConfig = new PluginConfig(this);

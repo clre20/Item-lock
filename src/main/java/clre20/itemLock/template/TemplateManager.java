@@ -88,7 +88,7 @@ public final class TemplateManager {
         try {
             Files.createDirectories(folder);
         } catch (IOException e) {
-            plugin.getLogger().log(Level.WARNING, "無法建立 templates 資料夾", e);
+            plugin.getLogger().log(Level.WARNING, clre20.itemLock.config.ConsoleText.t("templates-folder-failed"), e);
         }
 
         java.util.List<File> files = new java.util.ArrayList<>();
@@ -97,7 +97,7 @@ public final class TemplateManager {
                             && p.getFileName().toString().endsWith(".yml"))
                     .sorted().forEach(p -> files.add(p.toFile()));
         } catch (IOException e) {
-            plugin.getLogger().log(Level.WARNING, "無法讀取 templates 資料夾", e);
+            plugin.getLogger().log(Level.WARNING, clre20.itemLock.config.ConsoleText.t("templates-folder-unreadable"), e);
         }
         {
             for (File file : files) {
@@ -249,7 +249,7 @@ public final class TemplateManager {
         try {
             io.submit(() -> { }).get(10, TimeUnit.SECONDS);
         } catch (Exception e) {
-            plugin.getLogger().warning("等待樣本寫入逾時");
+            plugin.getLogger().warning(clre20.itemLock.config.ConsoleText.t("template-write-timeout"));
         }
     }
 
@@ -262,7 +262,7 @@ public final class TemplateManager {
         io.shutdown();
         try {
             if (!io.awaitTermination(15, TimeUnit.SECONDS)) {
-                plugin.getLogger().warning("樣本寫入未在 15 秒內完成");
+                plugin.getLogger().warning(clre20.itemLock.config.ConsoleText.t("template-close-timeout"));
             }
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();

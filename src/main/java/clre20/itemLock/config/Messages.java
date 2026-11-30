@@ -34,6 +34,7 @@ public final class Messages {
 
     public void load() {
         this.yaml = YamlUpdater.load(plugin, "messages.yml");
+        ConsoleText.bind(yaml);
         strings.clear();
         lists.clear();
         this.prefix = raw("prefix");

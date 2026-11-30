@@ -31,20 +31,25 @@ import java.util.Locale;
  */
 public final class ItemLockCommand implements TabExecutor {
 
-    private record Sub(String name, String permission, String usage) {}
+    /** 用法文字在 messages.yml 的 command.syntax.<name>。 */
+    private record Sub(String name, String permission) {}
 
     private static final List<Sub> SUBS = List.of(
-            new Sub("help", Perm.HELP, "/itemlock help"),
-            new Sub("gui", Perm.LIST, "/itemlock gui"),
-            new Sub("list", Perm.LIST, "/itemlock list"),
-            new Sub("edit", Perm.EDIT, "/itemlock edit <名稱>"),
-            new Sub("add", Perm.ADD, "/itemlock add <名稱> [-f]"),
-            new Sub("remove", Perm.REMOVE, "/itemlock remove <名稱>"),
-            new Sub("check", Perm.CHECK, "/itemlock check"),
-            new Sub("whitelist", Perm.WHITELIST, "/itemlock whitelist <storage|interact> [add|remove] [方塊|#標籤]"),
-            new Sub("reload", Perm.RELOAD, "/itemlock reload"),
-            new Sub("version", Perm.VERSION, "/itemlock version")
+            new Sub("help", Perm.HELP),
+            new Sub("gui", Perm.LIST),
+            new Sub("list", Perm.LIST),
+            new Sub("edit", Perm.EDIT),
+            new Sub("add", Perm.ADD),
+            new Sub("remove", Perm.REMOVE),
+            new Sub("check", Perm.CHECK),
+            new Sub("whitelist", Perm.WHITELIST),
+            new Sub("reload", Perm.RELOAD),
+            new Sub("version", Perm.VERSION)
     );
+
+    private String usage(String sub) {
+        return msg().raw("command.syntax." + sub);
+    }
 
     private final ItemLock plugin;
 
@@ -103,7 +108,7 @@ public final class ItemLockCommand implements TabExecutor {
         msg().sendPlain(sender, "command.help-header", "version", plugin.getUpdateChecker().getCurrent());
         for (Sub s : SUBS) {
             if (sender.hasPermission(s.permission())) {
-                msg().sendPlain(sender, "command.help-line", "usage", s.usage(), "desc", msg().raw("command.help." + s.name()));
+                msg().sendPlain(sender, "command.help-line", "usage", usage(s.name()), "desc", msg().raw("command.help." + s.name()));
             }
         }
     }
@@ -131,7 +136,7 @@ public final class ItemLockCommand implements TabExecutor {
             return;
         }
         if (args.length < 2) {
-            msg().send(sender, "command.usage", "usage", "/itemlock edit <名稱>");
+            msg().send(sender, "command.usage", "usage", usage("edit"));
             return;
         }
         String id = args[1];
@@ -148,7 +153,7 @@ public final class ItemLockCommand implements TabExecutor {
             return;
         }
         if (args.length < 2) {
-            msg().send(sender, "command.usage", "usage", "/itemlock add <名稱> [-f]");
+            msg().send(sender, "command.usage", "usage", usage("add"));
             return;
         }
         String id = args[1];
@@ -170,7 +175,7 @@ public final class ItemLockCommand implements TabExecutor {
         try {
             templates().saveTemplate(id, hand);
         } catch (RuntimeException e) {
-            plugin.getLogger().warning("儲存樣本失敗 " + id + "：" + e);
+            plugin.getLogger().warning(clre20.itemLock.config.ConsoleText.t("template-save-failed", "id", id, "reason", e));
             msg().send(sender, "command.save-failed");
             return;
         }
@@ -179,7 +184,7 @@ public final class ItemLockCommand implements TabExecutor {
 
     private void remove(CommandSender sender, String[] args) {
         if (args.length < 2) {
-            msg().send(sender, "command.usage", "usage", "/itemlock remove <名稱>");
+            msg().send(sender, "command.usage", "usage", usage("remove"));
             return;
         }
         String id = args[1];
@@ -221,7 +226,7 @@ public final class ItemLockCommand implements TabExecutor {
     private void whitelist(CommandSender sender, String[] args) {
         Sub sub = find("whitelist");
         if (args.length < 2 || !WHITELIST_LISTS.contains(args[1].toLowerCase(Locale.ROOT))) {
-            msg().send(sender, "command.usage", "usage", sub.usage());
+            msg().send(sender, "command.usage", "usage", usage(sub.name()));
             return;
         }
         String list = args[1].toLowerCase(Locale.ROOT);
@@ -236,7 +241,7 @@ public final class ItemLockCommand implements TabExecutor {
         }
         String action = args[2].toLowerCase(Locale.ROOT);
         if ((!action.equals("add") && !action.equals("remove")) || args.length > 4) {
-            msg().send(sender, "command.usage", "usage", sub.usage());
+            msg().send(sender, "command.usage", "usage", usage(sub.name()));
             return;
         }
         String entry;
