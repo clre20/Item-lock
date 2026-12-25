@@ -27,7 +27,7 @@ import java.util.function.BiPredicate;
 import java.util.function.Function;
 
 /**
- * 樣本設定（3 排）：4 樣本（取得複製品）｜10~16 七個開關｜22 返回｜26 刪除（左鍵點兩下確認）。
+ * 樣本設定（3 排）：4 樣本（取得複製品）｜9~17 九個開關｜22 返回｜26 刪除（左鍵點兩下確認）。
  */
 public final class TemplateSettingsGui implements GuiHolder {
 
@@ -44,6 +44,8 @@ public final class TemplateSettingsGui implements GuiHolder {
                           BiPredicate<TemplateSettings, PluginConfig> effective) {}
 
     private static final List<Toggle> TOGGLES = List.of(
+            new Toggle(9, "allow-anvil", Material.ANVIL,
+                    TemplateSettings::getAllowAnvil, TemplateSettings::setAllowAnvil, TemplateSettings::isAllowAnvil),
             new Toggle(10, "deny-drop", Material.FEATHER,
                     TemplateSettings::getDenyDrop, TemplateSettings::setDenyDrop, TemplateSettings::isDenyDrop),
             new Toggle(11, "deny-offhand", Material.SHIELD,
@@ -57,7 +59,9 @@ public final class TemplateSettingsGui implements GuiHolder {
             new Toggle(15, "allow-hopper-move", Material.HOPPER,
                     TemplateSettings::getAllowHopperMove, TemplateSettings::setAllowHopperMove, TemplateSettings::isAllowHopperMove),
             new Toggle(16, "allow-hopper-pickup", Material.MINECART,
-                    TemplateSettings::getAllowHopperPickup, TemplateSettings::setAllowHopperPickup, TemplateSettings::isAllowHopperPickup)
+                    TemplateSettings::getAllowHopperPickup, TemplateSettings::setAllowHopperPickup, TemplateSettings::isAllowHopperPickup),
+            new Toggle(17, "ignore-enchantments", Material.ENCHANTED_BOOK,
+                    TemplateSettings::getIgnoreEnchantments, TemplateSettings::setIgnoreEnchantments, TemplateSettings::isIgnoreEnchantments)
     );
 
     private final ItemLock plugin;
@@ -190,6 +194,8 @@ public final class TemplateSettingsGui implements GuiHolder {
                 TemplateSettings s = t.getSettings();
                 toggle.set().accept(s, TemplateSettings.cycle(toggle.get().apply(s)));
                 plugin.getTemplateManager().markDirty(id);
+                // 比對方式改變時立即重建索引
+                plugin.getTemplateManager().refreshMatcher();
                 Gui.click(plugin, player);
                 render();
                 return;

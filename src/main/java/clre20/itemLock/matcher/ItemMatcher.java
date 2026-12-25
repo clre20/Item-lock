@@ -1,11 +1,14 @@
 package clre20.itemLock.matcher;
 
+import clre20.itemLock.config.PluginConfig;
 import clre20.itemLock.model.ItemTemplate;
 import net.kyori.adventure.text.Component;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.enchantments.Enchantment;
 import org.bukkit.inventory.meta.Damageable;
+import org.bukkit.inventory.meta.EnchantmentStorageMeta;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.inventory.meta.MapMeta;
 import org.bukkit.inventory.meta.Repairable;
@@ -26,7 +29,7 @@ import java.util.Objects;
  * 不讀 ItemMeta、不建立任何物件。樣本本身預先正規化並記下名稱、Lore 等特徵，比對時不再複製樣本。
  * <p>
  * 比對規則：耐久消耗與修復成本不計；ItemSkin 的外觀（itemskin: 命名空間的 item_model 與 PDC 標籤）不計；
- * 已繪製地圖比對 map_id；其餘所有組件需相同（不計數量）。
+ * 已繪製地圖比對 map_id；樣本設定「忽略附魔」時附魔與附魔書的附魔不計；其餘所有組件需相同（不計數量）。
  * 只在主執行緒使用。
  */
 public final class ItemMatcher {
@@ -36,7 +39,12 @@ public final class ItemMatcher {
     /** item_model 組件從 1.21.4 開始才有，舊版伺服器不呼叫。 */
     private static final boolean ITEM_MODEL_API = hasMethod(ItemMeta.class, "hasItemModel");
 
+    private final PluginConfig config;
     private volatile Map<Material, Entry[]> index = new EnumMap<>(Material.class);
+
+    public ItemMatcher(PluginConfig config) {
+        this.config = config;
+    }
 
     /** 樣本變動後重建索引（主執行緒）。 */
     public void rebuild(Collection<ItemTemplate> templates) {
@@ -48,7 +56,8 @@ public final class ItemMatcher {
             if (sample.getType().isAir()) {
                 continue;
             }
-            grouped.computeIfAbsent(sample.getType(), k -> new ArrayList<>(1)).add(new Entry(t, sample));
+            boolean ignoreEnchants = t.getSettings().isIgnoreEnchantments(config);
+            grouped.computeIfAbsent(sample.getType(), k -> new ArrayList<>(1)).add(new Entry(t, sample, ignoreEnchants));
         }
         Map<Material, Entry[]> built = new EnumMap<>(Material.class);
         grouped.forEach((m, list) -> built.put(m, list.toArray(new Entry[0])));
@@ -73,6 +82,7 @@ public final class ItemMatcher {
             return null;
         }
         ItemStack normalized = null;
+        ItemStack withoutEnchants = null;
         for (Entry e : entries) {
             if (e.mapId >= 0 && meta instanceof MapMeta map && map.hasMapId()) {
                 if (map.getMapId() == e.mapId) {
@@ -84,7 +94,7 @@ public final class ItemMatcher {
             if (meta.hasDisplayName() != e.hasName
                     || meta.hasItemName() != e.hasItemName
                     || meta.hasLore() != e.hasLore
-                    || meta.hasEnchants() != e.hasEnchants
+                    || (!e.ignoreEnchants && meta.hasEnchants() != e.hasEnchants)
                     || meta.hasCustomModelData() != e.hasModelData) {
                 continue;
             }
@@ -96,6 +106,15 @@ public final class ItemMatcher {
             }
             if (normalized == null) {
                 normalized = normalize(item, meta);
+            }
+            if (e.ignoreEnchants) {
+                if (withoutEnchants == null) {
+                    withoutEnchants = stripEnchants(normalized);
+                }
+                if (withoutEnchants.isSimilar(e.normalized)) {
+                    return e.template;
+                }
+                continue;
             }
             if (normalized.isSimilar(e.normalized)) {
                 return e.template;
@@ -143,6 +162,33 @@ public final class ItemMatcher {
         return copy;
     }
 
+    /** 回傳去掉附魔（含附魔書儲存的附魔）的複本；本來就沒有附魔時回傳原物品。 */
+    private static ItemStack stripEnchants(ItemStack item) {
+        ItemMeta meta = item.getItemMeta();
+        if (meta == null) {
+            return item;
+        }
+        boolean changed = false;
+        if (meta.hasEnchants()) {
+            for (Enchantment ench : new ArrayList<>(meta.getEnchants().keySet())) {
+                meta.removeEnchant(ench);
+            }
+            changed = true;
+        }
+        if (meta instanceof EnchantmentStorageMeta book && book.hasStoredEnchants()) {
+            for (Enchantment ench : new ArrayList<>(book.getStoredEnchants().keySet())) {
+                book.removeStoredEnchant(ench);
+            }
+            changed = true;
+        }
+        if (!changed) {
+            return item;
+        }
+        ItemStack copy = item.clone();
+        copy.setItemMeta(meta);
+        return copy;
+    }
+
     /** 移除 ItemSkin 設定的 item_model（只限 itemskin: 命名空間）與 itemskin: 的 PDC 標籤。 */
     private static boolean stripItemSkin(ItemMeta meta) {
         boolean changed = false;
@@ -183,12 +229,14 @@ public final class ItemMatcher {
         final boolean hasLore;
         final boolean hasEnchants;
         final boolean hasModelData;
+        final boolean ignoreEnchants;
         final Component name;
         final List<Component> lore;
 
-        Entry(ItemTemplate template, ItemStack sample) {
+        Entry(ItemTemplate template, ItemStack sample, boolean ignoreEnchants) {
             this.template = template;
-            this.normalized = normalizeSample(sample);
+            this.ignoreEnchants = ignoreEnchants;
+            this.normalized = ignoreEnchants ? stripEnchants(normalizeSample(sample)) : normalizeSample(sample);
             ItemMeta meta = normalized.getItemMeta();
             int id = -1;
             if (sample.getType() == Material.FILLED_MAP && meta instanceof MapMeta map && map.hasMapId()) {

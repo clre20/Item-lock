@@ -44,7 +44,7 @@ public final class ItemLock extends JavaPlugin {
         pluginConfig = new PluginConfig(this);
         warnConfig();
 
-        itemMatcher = new ItemMatcher();
+        itemMatcher = new ItemMatcher(pluginConfig);
         templateManager = new TemplateManager(this, itemMatcher);
         int count = templateManager.loadAll();
         templateManager.start();

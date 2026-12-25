@@ -19,7 +19,7 @@ import java.util.UUID;
  */
 public final class FeedbackService {
 
-    public enum Deny { DEFAULT, OFFHAND, BLOCK_PLACE }
+    public enum Deny { DEFAULT, OFFHAND, BLOCK_PLACE, RENAME }
 
     private final Plugin plugin;
     private final PluginConfig config;
@@ -29,6 +29,7 @@ public final class FeedbackService {
     private Component denyDefault;
     private Component denyOffhand;
     private Component denyBlockPlace;
+    private Component denyRename;
 
     public FeedbackService(Plugin plugin, PluginConfig config, Messages messages) {
         this.plugin = plugin;
@@ -42,6 +43,7 @@ public final class FeedbackService {
         denyDefault = messages.get("deny.default");
         denyOffhand = messages.get("deny.offhand");
         denyBlockPlace = messages.get("deny.block-place");
+        denyRename = messages.get("deny.rename");
     }
 
     /** 提示＋下一 tick 同步背包（大部分攔截的標準處理）。 */
@@ -63,6 +65,7 @@ public final class FeedbackService {
             player.sendActionBar(switch (type) {
                 case OFFHAND -> denyOffhand;
                 case BLOCK_PLACE -> denyBlockPlace;
+                case RENAME -> denyRename;
                 default -> denyDefault;
             });
         }

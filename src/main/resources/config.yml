@@ -15,6 +15,10 @@ deny-block-place: true
 deny-altar-interact: true
 # 禁止放進展示框或盔甲架
 deny-entity-interact: false
+# 允許放進鐵砧（修理、附魔，例如加經驗修補）；改名或被當成材料吃掉仍會被擋下
+allow-anvil: false
+# 比對樣本時忽略附魔（附魔、附魔書的附魔不同也算同一件），搭配 allow-anvil 讓加了附魔的物品仍受保護
+ignore-enchantments: false
 
 hopper:
   # 允許漏斗把受保護物品從容器搬走（只會送進漏斗、漏斗礦車與白名單容器，

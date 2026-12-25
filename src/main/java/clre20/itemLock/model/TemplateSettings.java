@@ -22,6 +22,8 @@ public class TemplateSettings {
     private Boolean denyEntityInteract;
     private Boolean allowHopperMove;
     private Boolean allowHopperPickup;
+    private Boolean allowAnvil;
+    private Boolean ignoreEnchantments;
 
     public TemplateSettings() {
     }
@@ -79,6 +81,14 @@ public class TemplateSettings {
         return allowHopperPickup != null ? allowHopperPickup : config.isAllowHopperPickup();
     }
 
+    public boolean isAllowAnvil(PluginConfig config) {
+        return allowAnvil != null ? allowAnvil : config.isAllowAnvil();
+    }
+
+    public boolean isIgnoreEnchantments(PluginConfig config) {
+        return ignoreEnchantments != null ? ignoreEnchantments : config.isIgnoreEnchantments();
+    }
+
     // --- YAML 序列化與反序列化 ---
 
     public static TemplateSettings fromSection(ConfigurationSection section) {
@@ -108,6 +118,12 @@ public class TemplateSettings {
         if (section.contains("allow-hopper-pickup")) {
             settings.setAllowHopperPickup(section.getBoolean("allow-hopper-pickup"));
         }
+        if (section.contains("allow-anvil")) {
+            settings.setAllowAnvil(section.getBoolean("allow-anvil"));
+        }
+        if (section.contains("ignore-enchantments")) {
+            settings.setIgnoreEnchantments(section.getBoolean("ignore-enchantments"));
+        }
 
         return settings;
     }
@@ -121,6 +137,8 @@ public class TemplateSettings {
         if (denyEntityInteract != null) map.put("deny-entity-interact", denyEntityInteract);
         if (allowHopperMove != null) map.put("allow-hopper-move", allowHopperMove);
         if (allowHopperPickup != null) map.put("allow-hopper-pickup", allowHopperPickup);
+        if (allowAnvil != null) map.put("allow-anvil", allowAnvil);
+        if (ignoreEnchantments != null) map.put("ignore-enchantments", ignoreEnchantments);
         return map;
     }
 
@@ -180,5 +198,21 @@ public class TemplateSettings {
 
     public void setAllowHopperPickup(Boolean allowHopperPickup) {
         this.allowHopperPickup = allowHopperPickup;
+    }
+
+    public Boolean getAllowAnvil() {
+        return allowAnvil;
+    }
+
+    public void setAllowAnvil(Boolean allowAnvil) {
+        this.allowAnvil = allowAnvil;
+    }
+
+    public Boolean getIgnoreEnchantments() {
+        return ignoreEnchantments;
+    }
+
+    public void setIgnoreEnchantments(Boolean ignoreEnchantments) {
+        this.ignoreEnchantments = ignoreEnchantments;
     }
 }

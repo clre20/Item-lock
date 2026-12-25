@@ -162,6 +162,11 @@ public final class TemplateManager {
         return t;
     }
 
+    /** 樣本設定（例如忽略附魔）改變後重建比對索引。 */
+    public void refreshMatcher() {
+        matcher.rebuild(templates.values());
+    }
+
     /** GUI 改了設定：只標記，定時批次寫入。 */
     public void markDirty(String id) {
         if (templates.containsKey(id)) {

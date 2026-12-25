@@ -11,13 +11,15 @@ Item-lock 是 Paper 1.21 以上（含 26.x）的物品保護插件。把任務�
   * 依材質建立索引，大部分物品不需要任何比對
   * 忽略耐久消耗與鐵砧修復成本，用過、修過的物品仍算同一個
   * 已繪製地圖比對 map_id；其餘名稱、Lore、附魔、自訂模型、PDC 等全部要相同
+  * 樣本可開啟「比對時忽略附魔」（`ignore-enchantments`），加了附魔後仍算同一個
   * ItemSkin 套用的外觀與隱藏標籤不影響比對
 - **只能放在純儲存容器**：
   * 箱子、陷阱箱、大箱子、木桶、潛影盒、末影箱、玩家背包
   * 其他介面擋下點擊放入、Shift 移入、數字鍵交換、拖曳、雙擊收集
+  * 樣本可開啟「允許鐵砧」（`allow-anvil`）：可以放進鐵砧修理或附魔（例如經驗修補），但改名或被當成材料吃掉會被擋下；建議同時開啟 `ignore-enchantments`
 - **箱子介面管理**：
   * `/itemlock gui` 列出所有樣本，左鍵進入設定
-  * 每個樣本可個別設定 7 個開關（跟隨全域／強制開／強制關）
+  * 每個樣本可個別設定 9 個開關（跟隨全域／強制開／強制關）
   * 全部左鍵操作，刪除需點兩下確認
   * 樣本檔放在 `templates/`，可以用子資料夾分類
 - **世界互動防護**：
@@ -92,6 +94,8 @@ update-checker:
 | 項目 | 說明 |
 | :--- | :--- |
 | `deny-drop`、`deny-offhand`、`deny-block-place`、`deny-altar-interact`、`deny-entity-interact` | 全域防護開關（樣本可個別覆蓋） |
+| `allow-anvil` | 允許放進鐵砧修理、附魔；改名或被當成材料會被擋下（預設 `false`，樣本可個別覆蓋） |
+| `ignore-enchantments` | 比對樣本時忽略附魔（預設 `false`，樣本可個別覆蓋） |
 | `hopper.allow-move`、`hopper.allow-pickup` | 漏斗搬運、吸取 |
 | `whitelist.storage-blocks` | 可以放入受保護物品的容器方塊（方塊 ID 或 `#標籤`） |
 | `whitelist.interact-blocks` | 開啟 `deny-altar-interact` 時仍可右鍵的方塊（門、按鈕等） |
@@ -117,13 +121,15 @@ Item-lock is an item protection plugin for Paper 1.21+ (including 26.x). Registe
   * Indexed by material — most items skip matching entirely
   * Ignores durability damage and anvil repair cost
   * Filled maps match by map_id; everything else (name, lore, enchantments, model data, PDC) must match
+  * A template can ignore enchantments when matching (`ignore-enchantments`), so enchanted copies stay protected
   * Skins and hidden tags applied by ItemSkin are ignored
 - **Pure storage only**:
   * Chests, trapped chests, double chests, barrels, shulker boxes, ender chests, player inventory
   * Blocks click, shift-click, number-key swap, drag and double-click collect in other menus
+  * A template can allow anvils (`allow-anvil`): repair and enchant (e.g. add Mending), but renaming or using the item as the sacrifice is blocked; best combined with `ignore-enchantments`
 - **Chest GUI management**:
   * `/itemlock gui` lists templates; left-click to edit
-  * 7 per-template toggles (inherit / force on / force off)
+  * 9 per-template toggles (inherit / force on / force off)
   * Left-click only; delete requires two clicks
   * Template files live in `templates/` and can be grouped into sub-folders
 - **World interaction**:
@@ -191,6 +197,8 @@ Main `config.yml` options:
 | Option | Description |
 | :--- | :--- |
 | `deny-drop`, `deny-offhand`, `deny-block-place`, `deny-altar-interact`, `deny-entity-interact` | Global protection toggles (each template can override them) |
+| `allow-anvil` | Allow anvils for repair and enchanting; renaming or sacrificing is blocked (default `false`, per-template override) |
+| `ignore-enchantments` | Ignore enchantments when matching templates (default `false`, per-template override) |
 | `hopper.allow-move`, `hopper.allow-pickup` | Hopper moving and picking up |
 | `whitelist.storage-blocks` | Container blocks protected items may go into (block IDs or `#tags`) |
 | `whitelist.interact-blocks` | Blocks that can still be right-clicked with `deny-altar-interact` on (doors, buttons, …) |

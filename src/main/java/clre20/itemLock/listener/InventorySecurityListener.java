@@ -26,6 +26,8 @@ import org.bukkit.event.inventory.InventoryAction;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.inventory.InventoryDragEvent;
 import org.bukkit.event.inventory.InventoryType;
+import org.bukkit.event.inventory.PrepareAnvilEvent;
+import org.bukkit.inventory.AnvilInventory;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.InventoryView;
 import org.bukkit.inventory.ItemStack;
@@ -34,6 +36,7 @@ import org.bukkit.plugin.Plugin;
 
 import java.util.Iterator;
 import java.util.Map;
+import java.util.Objects;
 import java.util.UUID;
 
 /**
@@ -41,6 +44,8 @@ import java.util.UUID;
  * <p>
  * 效能：先找出這次點擊涉及的物品（游標、格子、數字鍵、副手）是否受保護，
  * 都不是就立即返回；相容外掛與容器判斷只在真的涉及受保護物品時才做。
+ * <p>
+ * 樣本開啟「允許鐵砧」時可以放進鐵砧；取出產物時，產物必須仍是同一個樣本而且名稱沒改。
  */
 public final class InventorySecurityListener implements Listener {
 
@@ -85,6 +90,14 @@ public final class InventorySecurityListener implements Listener {
         }
         ItemTemplate tOffhand = click == ClickType.SWAP_OFFHAND ? matcher.find(playerInv.getItemInOffHand()) : null;
 
+        // 鐵砧產物：改名後產物認不出是受保護物品，要在「沒有受保護物品」的快速返回之前檢查
+        if (event.getView().getTopInventory() instanceof AnvilInventory anvil
+                && event.getRawSlot() == 2 && anvil.equals(event.getClickedInventory())
+                && !anvilResultAllowed(anvil, anvil.getItem(2))) {
+            cancel(event, player, Deny.RENAME);
+            return;
+        }
+
         // 最常見的情況：沒有任何受保護物品參與
         if (tCursor == null && tCurrent == null && tHotbar == null && tOffhand == null) {
             return;
@@ -126,13 +139,15 @@ public final class InventorySecurityListener implements Listener {
         }
 
         boolean survivalCrafting = top.getType() == InventoryType.CRAFTING;
+        boolean anvilAllowed = top.getType() == InventoryType.ANVIL
+                && allowsAnvil(tCursor) && allowsAnvil(tCurrent) && allowsAnvil(tHotbar) && allowsAnvil(tOffhand);
 
         if (clicked != null && clicked.equals(top)) {
             // 隨身 2x2 合成介面只管合成格（0 產物、1~4 材料）
             if (survivalCrafting && rawSlot > 4) {
                 return;
             }
-            if (isPureStorage(player, view)) {
+            if (anvilAllowed || isPureStorage(player, view)) {
                 return;
             }
             if (isCustomInvAuditTakeOut(event, top, tCursor, tCurrent, tHotbar, tOffhand)) {
@@ -151,7 +166,7 @@ public final class InventorySecurityListener implements Listener {
 
         if (clicked != null) {
             if (event.isShiftClick() && tCurrent != null) {
-                if (!survivalCrafting && !isPureStorage(player, view)) {
+                if (!survivalCrafting && !anvilAllowed && !isPureStorage(player, view)) {
                     cancel(event, player, Deny.DEFAULT);
                     return;
                 }
@@ -163,7 +178,7 @@ public final class InventorySecurityListener implements Listener {
                 }
             }
             if (event.getAction() == InventoryAction.COLLECT_TO_CURSOR && tCursor != null
-                    && !survivalCrafting && !isPureStorage(player, view)) {
+                    && !survivalCrafting && !anvilAllowed && !isPureStorage(player, view)) {
                 cancel(event, player, Deny.DEFAULT);
             }
         }
@@ -203,7 +218,7 @@ public final class InventorySecurityListener implements Listener {
             }
         }
 
-        if (isPureStorage(player, view)) {
+        if (isPureStorage(player, view) || (top.getType() == InventoryType.ANVIL && allowsAnvil(template))) {
             return;
         }
         boolean survivalCrafting = top.getType() == InventoryType.CRAFTING;
@@ -227,6 +242,64 @@ public final class InventorySecurityListener implements Listener {
             case PLACE_ALL_INTO_BUNDLE, PLACE_SOME_INTO_BUNDLE -> tCursor != null;
             default -> false;
         };
+    }
+
+    /** 鐵砧有受保護物品時，產物不合規定就不顯示（玩家改名、或受保護物品被當成材料吃掉）。 */
+    @EventHandler(priority = EventPriority.HIGHEST)
+    public void onPrepareAnvil(PrepareAnvilEvent event) {
+        ItemStack result = event.getResult();
+        if (result == null || result.getType().isAir()) {
+            return;
+        }
+        if (!anvilResultAllowed(event.getInventory(), result)) {
+            event.setResult(null);
+            if (event.getView().getPlayer() instanceof Player player) {
+                feedback.alert(player, Deny.RENAME);
+            }
+        }
+    }
+
+    /**
+     * 鐵砧產物是否可以取出：每個受保護的輸入物品，產物都要仍被同一個樣本認出，且名稱跟該輸入相同。
+     * 沒有受保護的輸入就不管。
+     */
+    private boolean anvilResultAllowed(AnvilInventory anvil, ItemStack result) {
+        if (result == null || result.getType().isAir()) {
+            return true;
+        }
+        ItemTemplate resultTemplate = null;
+        boolean resolved = false;
+        for (int slot = 0; slot < 2; slot++) {
+            ItemStack input = anvil.getItem(slot);
+            ItemTemplate t = matcher.find(input);
+            if (t == null) {
+                continue;
+            }
+            if (!resolved) {
+                resultTemplate = matcher.find(result);
+                resolved = true;
+            }
+            if (resultTemplate != t || !sameName(input, result)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private static boolean sameName(ItemStack a, ItemStack b) {
+        var ma = a.getItemMeta();
+        var mb = b.getItemMeta();
+        if (ma == null || mb == null) {
+            return ma == mb;
+        }
+        if (ma.hasDisplayName() != mb.hasDisplayName()) {
+            return false;
+        }
+        return !ma.hasDisplayName() || Objects.equals(ma.displayName(), mb.displayName());
+    }
+
+    private boolean allowsAnvil(ItemTemplate t) {
+        return t == null || t.getSettings().isAllowAnvil(config);
     }
 
     private boolean denyOffhand(ItemTemplate t) {

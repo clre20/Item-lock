@@ -24,6 +24,8 @@ public final class PluginConfig {
     private boolean denyOffhand;
     private boolean denyBlockPlace;
     private boolean denyAltarInteract;
+    private boolean allowAnvil;
+    private boolean ignoreEnchantments;
     private boolean denyEntityInteract;
     private boolean allowHopperMove;
     private boolean allowHopperPickup;
@@ -69,6 +71,8 @@ public final class PluginConfig {
         denyBlockPlace = c.getBoolean("deny-block-place", true);
         denyAltarInteract = c.getBoolean("deny-altar-interact", true);
         denyEntityInteract = c.getBoolean("deny-entity-interact", false);
+        allowAnvil = c.getBoolean("allow-anvil", false);
+        ignoreEnchantments = c.getBoolean("ignore-enchantments", false);
         allowHopperMove = c.getBoolean("hopper.allow-move", true);
         allowHopperPickup = c.getBoolean("hopper.allow-pickup", true);
         preventDespawn = c.getBoolean("drop-protection.prevent-despawn", false);
@@ -154,6 +158,8 @@ public final class PluginConfig {
     public boolean isDenyBlockPlace() { return denyBlockPlace; }
     public boolean isDenyAltarInteract() { return denyAltarInteract; }
     public boolean isDenyEntityInteract() { return denyEntityInteract; }
+    public boolean isAllowAnvil() { return allowAnvil; }
+    public boolean isIgnoreEnchantments() { return ignoreEnchantments; }
     public boolean isAllowHopperMove() { return allowHopperMove; }
     public boolean isAllowHopperPickup() { return allowHopperPickup; }
     public boolean isPreventDespawn() { return preventDespawn; }

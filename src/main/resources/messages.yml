@@ -62,6 +62,7 @@ deny:
   default: "<red>受保護物品，無法在這裡使用。"
   offhand: "<red>受保護物品，不能放副手。"
   block-place: "<red>受保護物品，不能放置。"
+  rename: "<red>受保護物品在鐵砧不能改名，也不能當成材料。"
 
 update:
   checking: "<gray>檢查更新中…"
@@ -134,6 +135,16 @@ gui:
       name: "<gold>允許漏斗吸取"
       lore:
         - "<gray>漏斗可以吸走地上的掉落物"
+    allow-anvil:
+      name: "<gold>允許鐵砧"
+      lore:
+        - "<gray>可以放進鐵砧修理、附魔（例如經驗修補）"
+        - "<gray>改名或被當成材料吃掉會被擋下"
+    ignore-enchantments:
+      name: "<gold>比對時忽略附魔"
+      lore:
+        - "<gray>附魔不同也算同一件物品"
+        - "<gray>加了附魔後仍然受保護"
 
 console:
   enabled: "<green>已啟用 v{version}，載入 {count} 個樣本。"
