@@ -12,6 +12,7 @@ Item-lock 是 Paper 1.21 以上（含 26.x）的物品保護插件。把任務�
   * 忽略耐久消耗與鐵砧修復成本，用過、修過的物品仍算同一個
   * 已繪製地圖比對 map_id；其餘名稱、Lore、附魔、自訂模型、PDC 等全部要相同
   * 樣本可開啟「比對時忽略附魔」（`ignore-enchantments`），加了附魔後仍算同一個
+  * 比對時忽略 MythicMobs 的物品標記（`ignore-mythicmobs-type`），物品改成 MM 物品後舊樣本仍對得上
   * ItemSkin 套用的外觀與隱藏標籤不影響比對
 - **只能放在純儲存容器**：
   * 箱子、陷阱箱、大箱子、木桶、潛影盒、末影箱、玩家背包
@@ -96,6 +97,7 @@ update-checker:
 | `deny-drop`、`deny-offhand`、`deny-block-place`、`deny-altar-interact`、`deny-entity-interact` | 全域防護開關（樣本可個別覆蓋） |
 | `allow-anvil` | 允許放進鐵砧修理、附魔；改名或被當成材料會被擋下（預設 `false`，樣本可個別覆蓋） |
 | `ignore-enchantments` | 比對樣本時忽略附魔（預設 `false`，樣本可個別覆蓋） |
+| `ignore-mythicmobs-type` | 比對樣本時忽略 MythicMobs 物品標記 `mythicmobs:type`（預設 `true`） |
 | `hopper.allow-move`、`hopper.allow-pickup` | 漏斗搬運、吸取 |
 | `whitelist.storage-blocks` | 可以放入受保護物品的容器方塊（方塊 ID 或 `#標籤`） |
 | `whitelist.interact-blocks` | 開啟 `deny-altar-interact` 時仍可右鍵的方塊（門、按鈕等） |
@@ -122,6 +124,7 @@ Item-lock is an item protection plugin for Paper 1.21+ (including 26.x). Registe
   * Ignores durability damage and anvil repair cost
   * Filled maps match by map_id; everything else (name, lore, enchantments, model data, PDC) must match
   * A template can ignore enchantments when matching (`ignore-enchantments`), so enchanted copies stay protected
+  * The MythicMobs item tag (`ignore-mythicmobs-type`) is ignored when matching, so old templates still match items converted to MythicMobs items
   * Skins and hidden tags applied by ItemSkin are ignored
 - **Pure storage only**:
   * Chests, trapped chests, double chests, barrels, shulker boxes, ender chests, player inventory
@@ -199,6 +202,7 @@ Main `config.yml` options:
 | `deny-drop`, `deny-offhand`, `deny-block-place`, `deny-altar-interact`, `deny-entity-interact` | Global protection toggles (each template can override them) |
 | `allow-anvil` | Allow anvils for repair and enchanting; renaming or sacrificing is blocked (default `false`, per-template override) |
 | `ignore-enchantments` | Ignore enchantments when matching templates (default `false`, per-template override) |
+| `ignore-mythicmobs-type` | Ignore the MythicMobs item tag `mythicmobs:type` when matching templates (default `true`) |
 | `hopper.allow-move`, `hopper.allow-pickup` | Hopper moving and picking up |
 | `whitelist.storage-blocks` | Container blocks protected items may go into (block IDs or `#tags`) |
 | `whitelist.interact-blocks` | Blocks that can still be right-clicked with `deny-altar-interact` on (doors, buttons, …) |

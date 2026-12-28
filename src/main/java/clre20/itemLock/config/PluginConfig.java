@@ -26,6 +26,7 @@ public final class PluginConfig {
     private boolean denyAltarInteract;
     private boolean allowAnvil;
     private boolean ignoreEnchantments;
+    private boolean ignoreMythicMobsType;
     private boolean denyEntityInteract;
     private boolean allowHopperMove;
     private boolean allowHopperPickup;
@@ -73,6 +74,7 @@ public final class PluginConfig {
         denyEntityInteract = c.getBoolean("deny-entity-interact", false);
         allowAnvil = c.getBoolean("allow-anvil", false);
         ignoreEnchantments = c.getBoolean("ignore-enchantments", false);
+        ignoreMythicMobsType = c.getBoolean("ignore-mythicmobs-type", true);
         allowHopperMove = c.getBoolean("hopper.allow-move", true);
         allowHopperPickup = c.getBoolean("hopper.allow-pickup", true);
         preventDespawn = c.getBoolean("drop-protection.prevent-despawn", false);
@@ -160,6 +162,7 @@ public final class PluginConfig {
     public boolean isDenyEntityInteract() { return denyEntityInteract; }
     public boolean isAllowAnvil() { return allowAnvil; }
     public boolean isIgnoreEnchantments() { return ignoreEnchantments; }
+    public boolean isIgnoreMythicMobsType() { return ignoreMythicMobsType; }
     public boolean isAllowHopperMove() { return allowHopperMove; }
     public boolean isAllowHopperPickup() { return allowHopperPickup; }
     public boolean isPreventDespawn() { return preventDespawn; }

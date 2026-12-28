@@ -19,6 +19,8 @@ deny-entity-interact: false
 allow-anvil: false
 # 比對樣本時忽略附魔（附魔、附魔書的附魔不同也算同一件），搭配 allow-anvil 讓加了附魔的物品仍受保護
 ignore-enchantments: false
+# 比對樣本時忽略 MythicMobs 的物品標記（mythicmobs:type），物品改成 MM 物品後舊樣本仍對得上
+ignore-mythicmobs-type: true
 
 hopper:
   # 允許漏斗把受保護物品從容器搬走（只會送進漏斗、漏斗礦車與白名單容器，

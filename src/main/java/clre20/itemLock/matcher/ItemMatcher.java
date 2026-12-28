@@ -29,6 +29,7 @@ import java.util.Objects;
  * 不讀 ItemMeta、不建立任何物件。樣本本身預先正規化並記下名稱、Lore 等特徵，比對時不再複製樣本。
  * <p>
  * 比對規則：耐久消耗與修復成本不計；ItemSkin 的外觀（itemskin: 命名空間的 item_model 與 PDC 標籤）不計；
+ * 設定 ignore-mythicmobs-type 時 MythicMobs 的物品標記（mythicmobs:type）不計；
  * 已繪製地圖比對 map_id；樣本設定「忽略附魔」時附魔與附魔書的附魔不計；其餘所有組件需相同（不計數量）。
  * 只在主執行緒使用。
  */
@@ -36,6 +37,10 @@ public final class ItemMatcher {
 
     /** ItemSkin 外掛使用的命名空間：外觀與隱藏標籤都不影響比對。 */
     private static final String ITEMSKIN_NAMESPACE = "itemskin";
+    /** MythicMobs 物品的類型標記：同一件物品轉成 MM 物品後只多這個 PDC。 */
+    private static final NamespacedKey MYTHIC_TYPE = new NamespacedKey("mythicmobs", "type");
+    /** 由 rebuild 依設定更新；只在主執行緒讀寫。 */
+    private static boolean ignoreMythicType = true;
     /** item_model 組件從 1.21.4 開始才有，舊版伺服器不呼叫。 */
     private static final boolean ITEM_MODEL_API = hasMethod(ItemMeta.class, "hasItemModel");
 
@@ -48,6 +53,7 @@ public final class ItemMatcher {
 
     /** 樣本變動後重建索引（主執行緒）。 */
     public void rebuild(Collection<ItemTemplate> templates) {
+        ignoreMythicType = config.isIgnoreMythicMobsType();
         Map<Material, List<Entry>> grouped = new EnumMap<>(Material.class);
         List<ItemTemplate> sorted = new ArrayList<>(templates);
         sorted.sort(Comparator.comparing(ItemTemplate::getId));
@@ -189,7 +195,7 @@ public final class ItemMatcher {
         return copy;
     }
 
-    /** 移除 ItemSkin 設定的 item_model（只限 itemskin: 命名空間）與 itemskin: 的 PDC 標籤。 */
+    /** 移除 ItemSkin 設定的 item_model（只限 itemskin: 命名空間）與 itemskin: 的 PDC 標籤；設定開啟時一併移除 mythicmobs:type。 */
     private static boolean stripItemSkin(ItemMeta meta) {
         boolean changed = false;
         if (ITEM_MODEL_API && meta.hasItemModel()) {
@@ -202,7 +208,7 @@ public final class ItemMatcher {
         PersistentDataContainer pdc = meta.getPersistentDataContainer();
         if (!pdc.isEmpty()) {
             for (NamespacedKey key : new ArrayList<>(pdc.getKeys())) {
-                if (ITEMSKIN_NAMESPACE.equals(key.getNamespace())) {
+                if (ITEMSKIN_NAMESPACE.equals(key.getNamespace()) || (ignoreMythicType && MYTHIC_TYPE.equals(key))) {
                     pdc.remove(key);
                     changed = true;
                 }
