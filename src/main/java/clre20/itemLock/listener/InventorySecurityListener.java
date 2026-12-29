@@ -27,7 +27,9 @@ import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.inventory.InventoryDragEvent;
 import org.bukkit.event.inventory.InventoryType;
 import org.bukkit.event.inventory.PrepareAnvilEvent;
+import org.bukkit.event.inventory.PrepareSmithingEvent;
 import org.bukkit.inventory.AnvilInventory;
+import org.bukkit.inventory.SmithingInventory;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.InventoryView;
 import org.bukkit.inventory.ItemStack;
@@ -98,6 +100,14 @@ public final class InventorySecurityListener implements Listener {
             return;
         }
 
+        // 鍛造台產物：產物必須仍是同一件受保護物品（例如鑽石升級獄髓），同樣要在快速返回之前檢查
+        if (event.getView().getTopInventory() instanceof SmithingInventory smithing
+                && event.getRawSlot() == 3 && smithing.equals(event.getClickedInventory())
+                && !smithingResultAllowed(smithing, smithing.getItem(3))) {
+            cancel(event, player, Deny.DEFAULT);
+            return;
+        }
+
         // 最常見的情況：沒有任何受保護物品參與
         if (tCursor == null && tCurrent == null && tHotbar == null && tOffhand == null) {
             return;
@@ -139,8 +149,10 @@ public final class InventorySecurityListener implements Listener {
         }
 
         boolean survivalCrafting = top.getType() == InventoryType.CRAFTING;
-        boolean anvilAllowed = top.getType() == InventoryType.ANVIL
-                && allowsAnvil(tCursor) && allowsAnvil(tCurrent) && allowsAnvil(tHotbar) && allowsAnvil(tOffhand);
+        boolean anvilAllowed = (top.getType() == InventoryType.ANVIL
+                && allowsAnvil(tCursor) && allowsAnvil(tCurrent) && allowsAnvil(tHotbar) && allowsAnvil(tOffhand))
+                || (top.getType() == InventoryType.SMITHING
+                && allowsSmithing(tCursor) && allowsSmithing(tCurrent) && allowsSmithing(tHotbar) && allowsSmithing(tOffhand));
 
         if (clicked != null && clicked.equals(top)) {
             // 隨身 2x2 合成介面只管合成格（0 產物、1~4 材料）
@@ -218,7 +230,8 @@ public final class InventorySecurityListener implements Listener {
             }
         }
 
-        if (isPureStorage(player, view) || (top.getType() == InventoryType.ANVIL && allowsAnvil(template))) {
+        if (isPureStorage(player, view) || (top.getType() == InventoryType.ANVIL && allowsAnvil(template))
+                || (top.getType() == InventoryType.SMITHING && allowsSmithing(template))) {
             return;
         }
         boolean survivalCrafting = top.getType() == InventoryType.CRAFTING;
@@ -296,6 +309,43 @@ public final class InventorySecurityListener implements Listener {
             return false;
         }
         return !ma.hasDisplayName() || Objects.equals(ma.displayName(), mb.displayName());
+    }
+
+    /** 鍛造台有受保護物品時，產物不合規定就不顯示（加紋飾、受保護物品被當成材料等）。 */
+    @EventHandler(priority = EventPriority.HIGHEST)
+    public void onPrepareSmithing(PrepareSmithingEvent event) {
+        ItemStack result = event.getResult();
+        if (result == null || result.getType().isAir()) {
+            return;
+        }
+        if (!smithingResultAllowed(event.getInventory(), result)) {
+            event.setResult(null);
+        }
+    }
+
+    /**
+     * 鍛造台產物是否可以取出：受保護物品只能放在要升級的那一格（1），產物要仍被同一個樣本認出、名稱相同。
+     * 沒有受保護的輸入就不管。
+     */
+    private boolean smithingResultAllowed(SmithingInventory smithing, ItemStack result) {
+        if (result == null || result.getType().isAir()) {
+            return true;
+        }
+        for (int slot = 0; slot < 3; slot++) {
+            ItemStack input = smithing.getItem(slot);
+            ItemTemplate t = matcher.find(input);
+            if (t == null) {
+                continue;
+            }
+            if (slot != 1 || !allowsSmithing(t) || matcher.find(result) != t || !sameName(input, result)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private boolean allowsSmithing(ItemTemplate t) {
+        return t == null || t.getSettings().isAllowSmithing(config);
     }
 
     private boolean allowsAnvil(ItemTemplate t) {

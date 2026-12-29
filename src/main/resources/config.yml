@@ -21,6 +21,10 @@ allow-anvil: false
 ignore-enchantments: false
 # 比對樣本時忽略 MythicMobs 的物品標記（mythicmobs:type），物品改成 MM 物品後舊樣本仍對得上
 ignore-mythicmobs-type: true
+# 允許放進鍛造台升級成獄髓（鑽石 → 獄髓），升級後仍受同一個樣本保護；改名、加紋飾等其他產物會被擋下
+allow-smithing: false
+# 比對樣本時忽略「無法破壞」，物品之後加上無法破壞仍受保護
+ignore-unbreakable: true
 
 hopper:
   # 允許漏斗把受保護物品從容器搬走（只會送進漏斗、漏斗礦車與白名單容器，

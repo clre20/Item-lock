@@ -30,7 +30,8 @@ import java.util.Objects;
  * <p>
  * 比對規則：耐久消耗與修復成本不計；ItemSkin 的外觀（itemskin: 命名空間的 item_model 與 PDC 標籤）不計；
  * 設定 ignore-mythicmobs-type 時 MythicMobs 的物品標記（mythicmobs:type）不計；
- * 已繪製地圖比對 map_id；樣本設定「忽略附魔」時附魔與附魔書的附魔不計；其餘所有組件需相同（不計數量）。
+ * 設定 ignore-unbreakable 時「無法破壞」不計；已繪製地圖比對 map_id；樣本設定「忽略附魔」時附魔與附魔書的附魔不計；
+ * 樣本設定「允許鍛造台」時，鑽石裝備升級成獄髓後（材質不同、其他組件相同）也算同一件；其餘所有組件需相同（不計數量）。
  * 只在主執行緒使用。
  */
 public final class ItemMatcher {
@@ -41,6 +42,8 @@ public final class ItemMatcher {
     private static final NamespacedKey MYTHIC_TYPE = new NamespacedKey("mythicmobs", "type");
     /** 由 rebuild 依設定更新；只在主執行緒讀寫。 */
     private static boolean ignoreMythicType = true;
+    /** 由 rebuild 依設定更新；只在主執行緒讀寫。 */
+    private static boolean ignoreUnbreakable = true;
     /** item_model 組件從 1.21.4 開始才有，舊版伺服器不呼叫。 */
     private static final boolean ITEM_MODEL_API = hasMethod(ItemMeta.class, "hasItemModel");
 
@@ -54,6 +57,7 @@ public final class ItemMatcher {
     /** 樣本變動後重建索引（主執行緒）。 */
     public void rebuild(Collection<ItemTemplate> templates) {
         ignoreMythicType = config.isIgnoreMythicMobsType();
+        ignoreUnbreakable = config.isIgnoreUnbreakable();
         Map<Material, List<Entry>> grouped = new EnumMap<>(Material.class);
         List<ItemTemplate> sorted = new ArrayList<>(templates);
         sorted.sort(Comparator.comparing(ItemTemplate::getId));
@@ -64,10 +68,26 @@ public final class ItemMatcher {
             }
             boolean ignoreEnchants = t.getSettings().isIgnoreEnchantments(config);
             grouped.computeIfAbsent(sample.getType(), k -> new ArrayList<>(1)).add(new Entry(t, sample, ignoreEnchants));
+            // 允許鍛造台：鍛造台升級只換材質、保留其他組件，升級後的樣子也算同一個樣本
+            Material upgraded = t.getSettings().isAllowSmithing(config) ? netheriteOf(sample.getType()) : null;
+            if (upgraded != null) {
+                grouped.computeIfAbsent(upgraded, k -> new ArrayList<>(1))
+                        .add(new Entry(t, sample.withType(upgraded), ignoreEnchants));
+            }
         }
         Map<Material, Entry[]> built = new EnumMap<>(Material.class);
         grouped.forEach((m, list) -> built.put(m, list.toArray(new Entry[0])));
         this.index = built;
+    }
+
+    /** 鑽石裝備升級成獄髓後的材質；不是鑽石裝備時回傳 null。 */
+    public static Material netheriteOf(Material material) {
+        String name = material.name();
+        if (!name.startsWith("DIAMOND_")) {
+            return null;
+        }
+        Material m = Material.getMaterial("NETHERITE_" + name.substring("DIAMOND_".length()));
+        return m != null && m.isItem() ? m : null;
     }
 
     public boolean isProtected(ItemStack item) {
@@ -144,6 +164,10 @@ public final class ItemMatcher {
             changed = true;
         }
         if (stripItemSkin(meta)) {
+            changed = true;
+        }
+        if (ignoreUnbreakable && meta.isUnbreakable()) {
+            meta.setUnbreakable(false);
             changed = true;
         }
         if (!changed) {

@@ -8,6 +8,7 @@ import clre20.itemLock.matcher.ItemMatcher;
 import clre20.itemLock.model.ItemTemplate;
 import clre20.itemLock.security.ContainerWhitelist;
 import org.bukkit.Bukkit;
+import org.bukkit.Material;
 import org.bukkit.Tag;
 import org.bukkit.block.Block;
 import org.bukkit.entity.ArmorStand;
@@ -77,6 +78,10 @@ public final class WorldInteractionListener implements Listener {
         }
         // 樣本允許鐵砧：可以直接右鍵鐵砧開介面
         if (Tag.ANVIL.isTagged(block.getType()) && t.getSettings().isAllowAnvil(config)) {
+            return;
+        }
+        // 樣本允許鍛造台：可以直接右鍵鍛造台開介面
+        if (block.getType() == Material.SMITHING_TABLE && t.getSettings().isAllowSmithing(config)) {
             return;
         }
         // 門、按鈕等：可以切換，但不使用手上的物品（避免潛行右鍵放置）

@@ -27,7 +27,7 @@ import java.util.function.BiPredicate;
 import java.util.function.Function;
 
 /**
- * 樣本設定（3 排）：4 樣本（取得複製品）｜9~17 九個開關｜22 返回｜26 刪除（左鍵點兩下確認）。
+ * 樣本設定（3 排）：4 樣本（取得複製品）｜9~18 十個開關｜22 返回｜26 刪除（左鍵點兩下確認）。
  */
 public final class TemplateSettingsGui implements GuiHolder {
 
@@ -61,7 +61,9 @@ public final class TemplateSettingsGui implements GuiHolder {
             new Toggle(16, "allow-hopper-pickup", Material.MINECART,
                     TemplateSettings::getAllowHopperPickup, TemplateSettings::setAllowHopperPickup, TemplateSettings::isAllowHopperPickup),
             new Toggle(17, "ignore-enchantments", Material.ENCHANTED_BOOK,
-                    TemplateSettings::getIgnoreEnchantments, TemplateSettings::setIgnoreEnchantments, TemplateSettings::isIgnoreEnchantments)
+                    TemplateSettings::getIgnoreEnchantments, TemplateSettings::setIgnoreEnchantments, TemplateSettings::isIgnoreEnchantments),
+            new Toggle(18, "allow-smithing", Material.SMITHING_TABLE,
+                    TemplateSettings::getAllowSmithing, TemplateSettings::setAllowSmithing, TemplateSettings::isAllowSmithing)
     );
 
     private final ItemLock plugin;

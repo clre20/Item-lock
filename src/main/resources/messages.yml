@@ -145,6 +145,11 @@ gui:
       lore:
         - "<gray>附魔不同也算同一件物品"
         - "<gray>加了附魔後仍然受保護"
+    allow-smithing:
+      name: "<gold>允許鍛造台升級獄髓"
+      lore:
+        - "<gray>可以放進鍛造台從鑽石升級成獄髓"
+        - "<gray>升級後仍然受保護；改名、加紋飾會被擋下"
 
 console:
   enabled: "<green>已啟用 v{version}，載入 {count} 個樣本。"

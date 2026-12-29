@@ -23,6 +23,7 @@ public class TemplateSettings {
     private Boolean allowHopperMove;
     private Boolean allowHopperPickup;
     private Boolean allowAnvil;
+    private Boolean allowSmithing;
     private Boolean ignoreEnchantments;
 
     public TemplateSettings() {
@@ -85,6 +86,10 @@ public class TemplateSettings {
         return allowAnvil != null ? allowAnvil : config.isAllowAnvil();
     }
 
+    public boolean isAllowSmithing(PluginConfig config) {
+        return allowSmithing != null ? allowSmithing : config.isAllowSmithing();
+    }
+
     public boolean isIgnoreEnchantments(PluginConfig config) {
         return ignoreEnchantments != null ? ignoreEnchantments : config.isIgnoreEnchantments();
     }
@@ -121,6 +126,9 @@ public class TemplateSettings {
         if (section.contains("allow-anvil")) {
             settings.setAllowAnvil(section.getBoolean("allow-anvil"));
         }
+        if (section.contains("allow-smithing")) {
+            settings.setAllowSmithing(section.getBoolean("allow-smithing"));
+        }
         if (section.contains("ignore-enchantments")) {
             settings.setIgnoreEnchantments(section.getBoolean("ignore-enchantments"));
         }
@@ -138,6 +146,7 @@ public class TemplateSettings {
         if (allowHopperMove != null) map.put("allow-hopper-move", allowHopperMove);
         if (allowHopperPickup != null) map.put("allow-hopper-pickup", allowHopperPickup);
         if (allowAnvil != null) map.put("allow-anvil", allowAnvil);
+        if (allowSmithing != null) map.put("allow-smithing", allowSmithing);
         if (ignoreEnchantments != null) map.put("ignore-enchantments", ignoreEnchantments);
         return map;
     }
@@ -198,6 +207,14 @@ public class TemplateSettings {
 
     public void setAllowHopperPickup(Boolean allowHopperPickup) {
         this.allowHopperPickup = allowHopperPickup;
+    }
+
+    public Boolean getAllowSmithing() {
+        return allowSmithing;
+    }
+
+    public void setAllowSmithing(Boolean allowSmithing) {
+        this.allowSmithing = allowSmithing;
     }
 
     public Boolean getAllowAnvil() {
